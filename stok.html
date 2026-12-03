@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Stok - SRC Zokent</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script
+        src="https://unpkg.com/html5-qrcode"
+        type="text/javascript">
+    </script>
+
+    <style>
+
+        #reader {
+            width: 100%;
+            border: none !important;
+        }
+
+        #reader video {
+            width: 100% !important;
+            border-radius: 16px;
+        }
+
+        #reader__scan_region {
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .hidden-custom {
+            display: none !important;
+        }
+
+    </style>
+
+</head>
+
+
+<body class="bg-slate-100 min-h-screen">
+
+
+<!-- =========================================================
+     HEADER
+========================================================= -->
+
+<header class="bg-slate-900 text-white sticky top-0 z-40 shadow">
+
+    <div class="max-w-3xl mx-auto px-4 py-4">
+
+        <div class="flex items-center gap-3">
+
+            <a
+                href="index.html"
+                class="w-10 h-10 rounded-xl bg-white/10
+                       flex items-center justify-center">
+
+                ←
+
+            </a>
+
+            <div>
+
+                <h1 class="font-bold text-lg">
+                    Manajemen Stok
+                </h1>
+
+                <p class="text-xs text-slate-400">
+                    SRC Zokent
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</header>
+
+
+<!-- =========================================================
+     MAIN
+========================================================= -->
+
+<main class="max-w-3xl mx-auto px-4 py-5">
+
+
+    <!-- MODE -->
+
+    <section class="bg-white rounded-2xl border shadow-sm p-4 mb-4">
+
+        <p class="text-sm font-semibold mb-3">
+            Jenis Transaksi
+        </p>
+
+
+        <div class="grid grid-cols-2 gap-3">
+
+            <button
+                id="btnMasuk"
+                onclick="setMode('purchase')"
+                class="mode-button rounded-xl p-4
+                       border-2 border-green-500
+                       bg-green-50 text-green-700">
+
+                <div class="text-2xl">
+                    📥
+                </div>
+
+                <div class="font-bold mt-1">
+                    Stok Masuk
+                </div>
+
+                <div class="text-xs mt-1">
+                    Menambah stok
+                </div>
+
+            </button>
+
+
+            <button
+                id="btnKeluar"
+                onclick="setMode('sale')"
+                class="mode-button rounded-xl p-4
+                       border-2 border-slate-200
+                       text-slate-600">
+
+                <div class="text-2xl">
+                    📤
+                </div>
+
+                <div class="font-bold mt-1">
+                    Stok Keluar
+                </div>
+
+                <div class="text-xs mt-1">
+                    Mengurangi stok
+                </div>
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- SCAN -->
+
+    <section class="bg-white rounded-2xl border shadow-sm p-4 mb-4">
+
+        <div class="flex items-center justify-between mb-3">
+
+            <div>
+
+                <h2 class="font-bold">
+                    Pilih Barang
+                </h2>
+
+                <p class="text-xs text-slate-500">
+                    Scan barcode produk
+                </p>
+
+            </div>
+
+
+            <button
+                onclick="openScanner()"
+                class="bg-green-600 text-white
+                       px-4 py-3 rounded-xl font-bold">
+
+                📷 Scan
+
+            </button>
+
+        </div>
+
+
+        <div class="flex gap-2">
+
+            <input
+                id="barcodeInput"
+                type="text"
+                inputmode="numeric"
+                placeholder="Atau masukkan barcode"
+                class="flex-1 border rounded-xl px-4 py-3
+                       outline-none focus:ring-2
+                       focus:ring-green-500"
+                onkeydown="
+                    if(event.key === 'Enter') {
+                        searchBarcode();
+                    }
+                "
+            >
+
+            <button
+                onclick="searchBarcode()"
+                class="bg-slate-900 text-white
+                       px-5 rounded-xl font-semibold">
+
+                Cari
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- PRODUCT -->
+
+    <section
+        id="productCard"
+        class="hidden bg-white rounded-2xl border
+               shadow-sm p-5 mb-4">
+
+        <div class="flex gap-4">
+
+            <div
+                class="w-16 h-16 rounded-2xl bg-slate-100
+                       flex items-center justify-center
+                       text-3xl shrink-0">
+
+                📦
+
+            </div>
+
+
+            <div class="min-w-0">
+
+                <h2
+                    id="productName"
+                    class="font-bold text-lg">
+                </h2>
+
+                <p
+                    id="productBarcode"
+                    class="text-xs text-slate-500 mt-1">
+                </p>
+
+                <p
+                    id="productPrice"
+                    class="text-sm font-semibold mt-2">
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="mt-5 grid grid-cols-2 gap-3">
+
+            <div class="bg-slate-50 rounded-xl p-4">
+
+                <p class="text-xs text-slate-500">
+                    Stok Sekarang
+                </p>
+
+                <p
+                    id="currentStock"
+                    class="text-2xl font-bold mt-1">
+                    0
+                </p>
+
+            </div>
+
+
+            <div class="bg-slate-50 rounded-xl p-4">
+
+                <p class="text-xs text-slate-500">
+                    Minimum Stok
+                </p>
+
+                <p
+                    id="minimumStock"
+                    class="text-2xl font-bold mt-1">
+                    0
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- FORM TRANSAKSI -->
+
+    <section
+        id="movementForm"
+        class="hidden bg-white rounded-2xl
+               border shadow-sm p-5">
+
+        <h2 class="font-bold text-lg mb-4">
+            Detail Transaksi
+        </h2>
+
+
+        <div class="mb-4">
+
+            <label class="block text-sm font-semibold mb-2">
+                Jumlah
+            </label>
+
+            <input
+                id="quantityInput"
+                type="number"
+                min="1"
+                step="1"
+                value="1"
+                class="w-full border rounded-xl
+                       px-4 py-4 text-xl font-bold
+                       outline-none focus:ring-2
+                       focus:ring-green-500"
+            >
+
+        </div>
+
+
+        <div class="mb-5">
+
+            <label class="block text-sm font-semibold mb-2">
+                Keterangan
+            </label>
+
+            <textarea
+                id="notesInput"
+                rows="3"
+                placeholder="Contoh: Pembelian dari supplier..."
+                class="w-full border rounded-xl
+                       px-4 py-3 outline-none
+                       focus:ring-2 focus:ring-green-500">
+            </textarea>
+
+        </div>
+
+
+        <button
+            id="saveMovementButton"
+            onclick="saveMovement()"
+            class="w-full bg-green-600 hover:bg-green-700
+                   text-white py-4 rounded-xl
+                   font-bold text-lg">
+
+            Simpan Stok Masuk
+
+        </button>
+
+    </section>
+
+
+    <!-- RESULT -->
+
+    <div
+        id="resultMessage"
+        class="hidden mt-4 rounded-2xl p-4">
+    </div>
+
+</main>
+
+
+<!-- =========================================================
+     SCANNER MODAL
+========================================================= -->
+
+<div
+    id="scannerModal"
+    class="hidden fixed inset-0 bg-black/80
+           z-50 p-4">
+
+    <div class="min-h-full flex items-center justify-center">
+
+        <div
+            class="bg-white rounded-3xl w-full
+                   max-w-md overflow-hidden">
+
+            <div
+                class="p-4 border-b flex
+                       justify-between items-center">
+
+                <div>
+
+                    <h3 class="font-bold text-lg">
+                        Scan Barcode
+                    </h3>
+
+                    <p class="text-xs text-slate-500">
+                        Arahkan kamera ke barcode
+                    </p>
+
+                </div>
+
+
+                <button
+                    onclick="closeScanner()"
+                    class="w-10 h-10 rounded-full
+                           bg-slate-100">
+
+                    ✕
+
+                </button>
+
+            </div>
+
+
+            <div class="p-4">
+
+                <div id="reader"></div>
+
+
+                <p
+                    id="scannerStatus"
+                    class="text-center
+                           text-sm text-slate-500 mt-3">
+
+                    Memulai kamera...
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   SUPABASE
+========================================================= */
+
+const SUPABASE_URL =
+    "MASUKKAN_SUPABASE_URL";
+
+const SUPABASE_ANON_KEY =
+    "MASUKKAN_SUPABASE_ANON_KEY";
+
+
+const { createClient } = supabase;
+
+const db = createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+
+/* =========================================================
+   STATE
+========================================================= */
+
+let mode = "purchase";
+
+let selectedProduct = null;
+
+let scanner = null;
+
+let scannerRunning = false;
+
+
+/* =========================================================
+   MODE
+========================================================= */
+
+function setMode(newMode) {
+
+    mode = newMode;
+
+    const masuk =
+        document.getElementById("btnMasuk");
+
+    const keluar =
+        document.getElementById("btnKeluar");
+
+
+    masuk.className =
+        "mode-button rounded-xl p-4 border-2";
+
+
+    keluar.className =
+        "mode-button rounded-xl p-4 border-2";
+
+
+    if (mode === "purchase") {
+
+        masuk.className +=
+            " border-green-500 bg-green-50 text-green-700";
+
+        keluar.className +=
+            " border-slate-200 text-slate-600";
+
+        document.getElementById(
+            "saveMovementButton"
+        ).textContent =
+            "Simpan Stok Masuk";
+
+    } else {
+
+        keluar.className +=
+            " border-red-500 bg-red-50 text-red-700";
+
+        masuk.className +=
+            " border-slate-200 text-slate-600";
+
+        document.getElementById(
+            "saveMovementButton"
+        ).textContent =
+            "Simpan Stok Keluar";
+
+    }
+
+}
+
+
+/* =========================================================
+   BARCODE MANUAL
+========================================================= */
+
+async function searchBarcode() {
+
+    const barcode =
+        document
+            .getElementById("barcodeInput")
+            .value
+            .trim();
+
+
+    if (!barcode) {
+
+        showMessage(
+            "Masukkan barcode terlebih dahulu.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    await findProduct(barcode);
+
+}
+
+
+/* =========================================================
+   FIND PRODUCT
+========================================================= */
+
+async function findProduct(barcode) {
+
+    try {
+
+        const { data, error } =
+            await db
+                .from("products")
+                .select(`
+                    id,
+                    name,
+                    barcode,
+                    selling_price,
+                    stock_quantity,
+                    minimum_stock,
+                    is_active
+                `)
+                .eq("barcode", barcode)
+                .maybeSingle();
+
+
+        if (error) {
+            throw error;
+        }
+
+
+        if (!data) {
+
+            selectedProduct = null;
+
+            document
+                .getElementById("productCard")
+                .classList.add("hidden");
+
+            document
+                .getElementById("movementForm")
+                .classList.add("hidden");
+
+
+            showMessage(
+                "Barcode belum terdaftar di database.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        if (!data.is_active) {
+
+            showMessage(
+                "Barang ini sedang tidak aktif.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        selectedProduct = data;
+
+        showProduct(data);
+
+        clearMessage();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        showMessage(
+            error.message,
+            "error"
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   SHOW PRODUCT
+========================================================= */
+
+function showProduct(product) {
+
+    document.getElementById(
+        "productName"
+    ).textContent =
+        product.name;
+
+
+    document.getElementById(
+        "productBarcode"
+    ).textContent =
+        "Barcode: " + (product.barcode || "-");
+
+
+    document.getElementById(
+        "productPrice"
+    ).textContent =
+        formatRupiah(product.selling_price);
+
+
+    document.getElementById(
+        "currentStock"
+    ).textContent =
+        Number(product.stock_quantity || 0);
+
+
+    document.getElementById(
+        "minimumStock"
+    ).textContent =
+        Number(product.minimum_stock || 0);
+
+
+    document
+        .getElementById("productCard")
+        .classList.remove("hidden");
+
+
+    document
+        .getElementById("movementForm")
+        .classList.remove("hidden");
+
+
+    document
+        .getElementById("quantityInput")
+        .focus();
+
+}
+
+
+/* =========================================================
+   SAVE MOVEMENT
+========================================================= */
+
+async function saveMovement() {
+
+    if (!selectedProduct) {
+
+        showMessage(
+            "Pilih barang terlebih dahulu.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    const quantity =
+        Number(
+            document
+                .getElementById("quantityInput")
+                .value
+        );
+
+
+    const notes =
+        document
+            .getElementById("notesInput")
+            .value
+            .trim();
+
+
+    if (!quantity || quantity <= 0) {
+
+        showMessage(
+            "Jumlah harus lebih dari 0.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    const button =
+        document.getElementById(
+            "saveMovementButton"
+        );
+
+
+    button.disabled = true;
+
+    button.textContent =
+        "Menyimpan...";
+
+
+    try {
+
+        const { data, error } =
+            await db.rpc(
+                "process_stock_movement",
+                {
+                    p_product_id:
+                        selectedProduct.id,
+
+                    p_movement_type:
+                        mode,
+
+                    p_quantity:
+                        quantity,
+
+                    p_notes:
+                        notes || null
+                }
+            );
+
+
+        if (error) {
+            throw error;
+        }
+
+
+        const result = data;
+
+
+        const oldStock =
+            Number(result.stock_before);
+
+
+        const newStock =
+            Number(result.stock_after);
+
+
+        showMessage(
+            `
+                <div class="font-bold">
+                    Transaksi berhasil
+                </div>
+
+                <div class="text-sm mt-2">
+                    ${escapeHtml(selectedProduct.name)}
+                </div>
+
+                <div class="text-sm mt-1">
+                    Stok:
+                    <b>${oldStock}</b>
+                    →
+                    <b>${newStock}</b>
+                </div>
+            `,
+            "success"
+        );
+
+
+        /*
+         * Update tampilan produk
+         */
+
+        selectedProduct.stock_quantity =
+            newStock;
+
+
+        showProduct(selectedProduct);
+
+
+        /*
+         * Reset form
+         */
+
+        document
+            .getElementById("quantityInput")
+            .value = 1;
+
+
+        document
+            .getElementById("notesInput")
+            .value = "";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        showMessage(
+            error.message,
+            "error"
+        );
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent =
+            mode === "purchase"
+                ? "Simpan Stok Masuk"
+                : "Simpan Stok Keluar";
+
+    }
+
+}
+
+
+/* =========================================================
+   SCANNER
+========================================================= */
+
+async function openScanner() {
+
+    document
+        .getElementById("scannerModal")
+        .classList.remove("hidden");
+
+
+    document
+        .getElementById("scannerStatus")
+        .textContent =
+        "Memulai kamera...";
+
+
+    try {
+
+        scanner =
+            new Html5Qrcode("reader");
+
+
+        await scanner.start(
+
+            {
+                facingMode: "environment"
+            },
+
+            {
+                fps: 10,
+
+                qrbox: {
+                    width: 280,
+                    height: 120
+                }
+
+            },
+
+            async decodedText => {
+
+                await handleBarcode(decodedText);
+
+            },
+
+            () => {}
+
+        );
+
+
+        scannerRunning = true;
+
+
+        document
+            .getElementById("scannerStatus")
+            .textContent =
+            "Arahkan kamera ke barcode";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        document
+            .getElementById("scannerStatus")
+            .textContent =
+            "Kamera tidak dapat digunakan.";
+
+    }
+
+}
+
+
+/* =========================================================
+   BARCODE DARI KAMERA
+========================================================= */
+
+async function handleBarcode(barcode) {
+
+    barcode =
+        String(barcode || "").trim();
+
+
+    if (!barcode) {
+        return;
+    }
+
+
+    await closeScanner();
+
+
+    document
+        .getElementById("barcodeInput")
+        .value = barcode;
+
+
+    await findProduct(barcode);
+
+}
+
+
+/* =========================================================
+   CLOSE SCANNER
+========================================================= */
+
+async function closeScanner() {
+
+    if (scanner && scannerRunning) {
+
+        try {
+
+            await scanner.stop();
+
+        } catch (error) {
+
+            console.warn(error);
+
+        }
+
+    }
+
+
+    scannerRunning = false;
+
+    scanner = null;
+
+
+    document.getElementById(
+        "reader"
+    ).innerHTML = "";
+
+
+    document
+        .getElementById("scannerModal")
+        .classList.add("hidden");
+
+}
+
+
+/* =========================================================
+   MESSAGE
+========================================================= */
+
+function showMessage(message, type) {
+
+    const box =
+        document.getElementById(
+            "resultMessage"
+        );
+
+
+    box.classList.remove(
+        "hidden",
+        "bg-red-50",
+        "text-red-700",
+        "bg-green-50",
+        "text-green-700"
+    );
+
+
+    if (type === "success") {
+
+        box.classList.add(
+            "bg-green-50",
+            "text-green-700"
+        );
+
+    } else {
+
+        box.classList.add(
+            "bg-red-50",
+            "text-red-700"
+        );
+
+    }
+
+
+    box.innerHTML = message;
+
+}
+
+
+function clearMessage() {
+
+    document
+        .getElementById("resultMessage")
+        .classList.add("hidden");
+
+}
+
+
+/* =========================================================
+   UTILITIES
+========================================================= */
+
+function formatRupiah(value) {
+
+    return new Intl.NumberFormat(
+        "id-ID",
+        {
+            style: "currency",
+            currency: "IDR",
+            maximumFractionDigits: 0
+        }
+    ).format(
+        Number(value || 0)
+    );
+
+}
+
+
+function escapeHtml(value) {
+
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+}
+
+</script>
+
+</body>
+</html>
