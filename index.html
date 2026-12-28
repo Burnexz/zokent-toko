@@ -226,8 +226,7 @@
         </button>
 
 
-        <button
-            <a
+        <a
     href="stok.html"
     class="bg-white border rounded-2xl p-4 text-left
            hover:border-orange-500 transition shadow-sm">
@@ -243,8 +242,6 @@
     </p>
 
 </a>
-
-        </button>
 
     </section>
 
@@ -1351,14 +1348,14 @@ function showProduct(product) {
         </div>
 
 
-        <button
-            onclick="openAddProduct('${escapeAttribute(product.barcode || "")}')"
-            class="w-full mt-5 border rounded-xl py-3
-                   font-semibold">
+        <a
+            href="stok.html?barcode=${encodeURIComponent(product.barcode || "")}"
+            class="block w-full mt-5 border rounded-xl py-3
+                   font-semibold text-center">
 
-            Edit / Kelola Barang
+            Kelola Stok
 
-        </button>
+        </a>
 
     `;
 

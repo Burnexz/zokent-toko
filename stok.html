@@ -442,10 +442,10 @@
 ========================================================= */
 
 const SUPABASE_URL =
-    "MASUKKAN_SUPABASE_URL";
+    "https://weuousmvkxmgmsnwiuad.supabase.co";
 
 const SUPABASE_ANON_KEY =
-    "MASUKKAN_SUPABASE_ANON_KEY";
+    "sb_publishable_e375KDL0vuoahHO_kWMjwA_a04R4yHb";
 
 
 const { createClient } = supabase;
@@ -1074,6 +1074,14 @@ function escapeHtml(value) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 
+}
+
+/* Dibuka dari halaman utama: stok.html?barcode=... */
+const barcodeAwal = new URLSearchParams(location.search).get("barcode");
+
+if (barcodeAwal) {
+    document.getElementById("barcodeInput").value = barcodeAwal;
+    findProduct(barcodeAwal);
 }
 
 </script>
