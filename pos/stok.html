@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stok Barang - SRC Zokent</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root { --lebar-struk: 48mm; }
+input { width:100%; border:1px solid #9ca3af; border-radius:.5rem; padding:.75rem; }
+#struk { display:none; }
+@media print {
+  @page { margin:0; }
+  body > * { display:none !important; }
+  body > #struk { display:block !important; width:var(--lebar-struk); font:11px monospace; }
+  #struk .tengah { text-align:center; } #struk .kanan { text-align:right; }
+}
+</style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+<main class="mx-auto max-w-lg space-y-3 p-3">
+<header class="flex justify-between text-lg font-bold"><h1>Stok Barang</h1><a class="text-blue-700" href="./kasir.html">Kasir</a></header>
+<form id="login" class="hidden space-y-2">
+  <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="sandi" type="password" placeholder="Kata sandi" autocomplete="current-password" required>
+  <button class="w-full rounded-lg bg-blue-700 p-3 font-bold text-white">Masuk</button>
+</form>
+<div id="app" class="hidden space-y-3">
+  <input id="kode" placeholder="Scan / ketik barcode lalu Enter" autocomplete="off" enterkeyhint="search">
+  <button id="kamera" type="button" class="w-full rounded-lg bg-gray-800 p-3 font-bold text-white">Kamera On/Off</button>
+  <div id="pratinjau"></div>
+  <form id="form" class="space-y-2 rounded-lg bg-white p-3">
+    <div id="status" class="font-semibold text-blue-700"></div>
+    <label class="block">Barcode<input id="barcode" required></label>
+    <label class="block">Nama barang<input id="nama"></label>
+    <label class="block">Harga beli<input id="beli" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label class="block">Harga jual<input id="jual" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label class="block">Jumlah masuk (minus = koreksi)<input id="qty" type="number" step="1" value="1" required></label>
+    <button id="simpan" class="w-full rounded-lg bg-blue-700 p-4 font-bold text-white">SIMPAN STOK</button>
+  </form>
+  <h2 class="font-bold">Daftar stok (merah = menipis)</h2>
+  <ul id="daftar" class="divide-y rounded-lg bg-white px-3"></ul>
+  <button id="keluar" type="button" class="p-2 text-red-700">Keluar</button>
+</div>
+</main>
+<div id="struk"></div>
+<script type="module" src="./js/stok.js"></script>
+</body>
+</html>
