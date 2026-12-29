@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kasir Zokent</title>
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#d0111b">
 <style>
+:root{color-scheme:only light}
 :root{--bg:#fff;--card:#fff;--fg:#222;--mut:#6b6b6b;--line:#ececec;--pri:#d0111b;--on:#fff;--bad:#c4000f;--ok:#146c43;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px 'Fredoka',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -38,8 +40,6 @@ pre{font:12px ui-monospace,monospace;white-space:pre-wrap;margin:0}
 #cetak-area{display:none}
 /* gaya putih-merah aplikasi ritel */
 :root{--bg:#fff;--line:#ececec;--fg:#222;--mut:#6f6f6f}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1e1e1e;--line:#333;--fg:#f2f2f2;--mut:#aaa}}
-:root[data-theme="dark"]{--bg:#121212;--card:#1e1e1e;--line:#333;--fg:#f2f2f2;--mut:#aaa}
 #app{padding-top:0}
 header{margin:0 -16px;border:0;border-radius:0 0 24px 24px;box-shadow:none;padding:18px 16px 46px;background:var(--pri)}
 header button{box-shadow:none;border:0;border-radius:99px;font-size:14px;color:var(--pri);background:var(--card)}
