@@ -36,17 +36,25 @@ nav [aria-current="page"]{background:var(--bg);color:var(--pri)}
 #toast.gagal{background:var(--bad);color:var(--card)}
 pre{font:12px ui-monospace,monospace;white-space:pre-wrap;margin:0}
 #cetak-area{display:none}
-@media print{@page{margin:0}body>*{display:none!important}body>#cetak-area{display:block!important;width:48mm;color:#000;font:11px monospace;white-space:pre-wrap}}
-/* gaya putih-merah */
-header{background:var(--pri);color:#fff;border:0;border-radius:0 0 24px 24px;box-shadow:none;margin:-12px -16px 0;padding:16px 16px 20px}
-header small{color:#fff}
-.kartu{border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
-.hero{background:var(--card);color:var(--fg);border:1px solid var(--line);border-left:6px solid var(--pri);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+/* gaya putih-merah aplikasi ritel */
+:root{--bg:#fff;--line:#ececec;--fg:#222;--mut:#6f6f6f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1e1e1e;--line:#333;--fg:#f2f2f2;--mut:#aaa}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1e1e1e;--line:#333;--fg:#f2f2f2;--mut:#aaa}
+#app{padding-top:0}
+header{margin:0 -16px;border:0;border-radius:0 0 24px 24px;box-shadow:none;padding:18px 16px 46px;background:var(--pri)}
+header button{box-shadow:none;border:0;border-radius:99px;font-size:14px;color:var(--pri);background:var(--card)}
+button{box-shadow:none;border-width:1px;border-radius:12px}
+input{border-width:1px}
+.kartu{border-width:1px;border-radius:16px;box-shadow:0 2px 10px #0000000f}
+header,header small{color:#fff}
+#isi{position:relative}#isi:has(>.hero){margin-top:-46px}
+.hero{background:var(--card);color:var(--fg);border:1px solid var(--line);border-left:5px solid var(--pri);box-shadow:0 4px 14px #0000001a;border-radius:16px}
 .hero .angka{color:var(--pri)}
-button,input{border-width:1px;border-color:#ddd;box-shadow:none}
-.pri{border-color:var(--pri)}
-nav{border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
-nav [aria-current="page"]{background:#fff0f0}
+.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.menu button{border:0;background:none;padding:4px 0;font-size:13px}
+.menu span{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 6px;border-radius:18px;font-size:26px;background:color-mix(in srgb,var(--pri) 10%,var(--card))}
+nav{border-width:1px}nav [aria-current="page"]{background:none}
+@media print{@page{margin:0}body>*{display:none!important}body>#cetak-area{display:block!important;width:48mm;color:#000;font:11px monospace;white-space:pre-wrap}}
 </style>
 </head>
 <body>
@@ -125,7 +133,7 @@ const HALAMAN = {
     const laba = hari.reduce((s, t) => s + t.item.reduce((x, i) => x + (i.jual - i.beli) * i.qty, 0), 0);
     return `<div class="hero"><div>Omzet hari ini</div><div class="angka">${rp(hari.reduce((s, t) => s + t.total, 0))}</div>
       <div>${hari.length} transaksi${pemilik ? ' · laba kotor ' + rp(laba) : ''}</div></div>
-      <div class="dua"><button class="pri besar" data-tab="kasir">Jualan</button><button class="besar" data-tab="stok">Barang masuk</button></div>
+      <div class="menu">${[['kasir','🧾','Kasir'],['stok','📦','Barang masuk'],['riwayat','🕘','Riwayat'],['atur','⚙️','Atur']].map(([id,ikon,nama]) => `<button data-tab="${id}"><span>${ikon}</span>${nama}</button>`).join('')}</div>
       <div class="kartu daftar"><h2>Stok menipis</h2>${menipis().map(([, b]) => `<div class="baris"><span class="isi">${esc(b.nama)}</span><b class="merah">${b.stok}</b></div>`).join('') || '<small>Aman.</small>'}</div>
       ${Object.keys(data.barang).length ? '' : '<button data-aksi="contoh">Isi dengan barang contoh</button>'}`;
   },
