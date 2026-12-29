@@ -175,6 +175,7 @@ grant execute on function public.pos_barang_masuk(uuid,text,text,bigint,bigint,i
 -- ===== TOKO ONLINE =====
 alter table public.pos_produk add column if not exists foto_url text;
 alter table public.pos_produk add column if not exists tampil boolean not null default true;
+alter table public.pos_produk add column if not exists kategori text not null default 'sembako';
 
 create table if not exists public.toko_setelan (
   id integer primary key default 1 check (id = 1),
@@ -182,6 +183,8 @@ create table if not exists public.toko_setelan (
   info_bayar text not null default ''
 );
 insert into public.toko_setelan(id) values (1) on conflict do nothing;
+alter table public.toko_setelan add column if not exists promo text not null default '';
+update public.toko_setelan set wa = '6283863000922' where wa = '';
 
 create table if not exists public.toko_pesanan (
   id bigint generated always as identity primary key,
@@ -218,10 +221,11 @@ drop policy if exists oi_baca on public.toko_item;
 create policy oi_baca on public.toko_item for select to authenticated using (public.pos_peran() in ('admin','kasir'));
 
 -- Katalog publik: tanpa harga beli
-create or replace function public.toko_katalog()
-returns table (id bigint, nama text, harga bigint, stok integer, foto_url text)
+drop function if exists public.toko_katalog();
+create function public.toko_katalog()
+returns table (id bigint, nama text, harga bigint, stok integer, foto_url text, kategori text)
 language sql stable security definer set search_path = public as $$
-  select p.id, p.nama, p.harga_jual, p.stok, p.foto_url from pos_produk p
+  select p.id, p.nama, p.harga_jual, p.stok, p.foto_url, p.kategori from pos_produk p
   where p.aktif and p.tampil and p.harga_jual > 0 order by (p.stok = 0), p.nama
 $$;
 
@@ -288,9 +292,10 @@ begin
 end $$;
 
 -- Barang masuk / ubah data barang dalam satu proses
+drop function if exists public.toko_simpan(uuid,text,text,bigint,bigint,integer,text,boolean);
 create or replace function public.toko_simpan(
   p_request_id uuid, p_barcode text, p_nama text, p_beli bigint, p_jual bigint,
-  p_qty integer, p_foto text, p_tampil boolean)
+  p_qty integer, p_foto text, p_tampil boolean, p_kategori text)
 returns integer language plpgsql security definer set search_path = public as $$
 declare v_stok integer;
 begin
@@ -299,7 +304,7 @@ begin
     perform pos_barang_masuk(p_request_id,p_barcode,p_nama,p_beli,p_jual,p_qty);
   end if;
   update pos_produk set nama = coalesce(nullif(trim(p_nama),''),nama),
-    harga_beli = p_beli, harga_jual = p_jual, tampil = p_tampil,
+    harga_beli = p_beli, harga_jual = p_jual, tampil = p_tampil, kategori = p_kategori,
     foto_url = coalesce(p_foto, foto_url)
   where barcode = trim(p_barcode) returning stok into v_stok;
   if v_stok is null then raise exception 'Barang baru: jumlah masuk harus lebih dari 0'; end if;
@@ -307,9 +312,9 @@ begin
 end $$;
 
 revoke execute on function public.toko_proses(bigint,boolean),
-  public.toko_simpan(uuid,text,text,bigint,bigint,integer,text,boolean) from public, anon;
+  public.toko_simpan(uuid,text,text,bigint,bigint,integer,text,boolean,text) from public, anon;
 grant execute on function public.toko_proses(bigint,boolean),
-  public.toko_simpan(uuid,text,text,bigint,bigint,integer,text,boolean) to authenticated;
+  public.toko_simpan(uuid,text,text,bigint,bigint,integer,text,boolean,text) to authenticated;
 grant execute on function public.toko_katalog(),
   public.toko_pesan(uuid,text,text,text,text,jsonb) to anon, authenticated;
 

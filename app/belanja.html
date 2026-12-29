@@ -2,43 +2,96 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="only light">
-<title>Belanja di SRC Zokent</title>
-<link rel="stylesheet" href="gaya.css">
+<title>SRC Zokent Jogosimo - Belanja Online</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <style>
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.produk{border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:6px;align-content:start;box-shadow:0 2px 10px #0000000f;min-width:0;overflow-wrap:anywhere}
-.produk .foto{aspect-ratio:1;width:100%;object-fit:cover;border-radius:12px;background:#fff0f0;display:grid;place-items:center;font-size:44px}
-header{display:block;color:#fff;background:var(--pri)}header small{color:#fff}
-select{font:inherit;padding:11px;border:1px solid #ddd;border-radius:12px;background:#fff}
-.bawah{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:448px;margin:auto}
-.produk.habis{filter:grayscale(1);opacity:.65}
-.cap{justify-self:start;background:#444;color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.geser{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.geser::-webkit-scrollbar{display:none}
+.geser>*{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 </style>
 </head>
-<body>
-<div id="app">
-  <header><h1>🛒 SRC Zokent</h1><small>Belanja dari rumah</small></header>
-  <main id="isi" style="display:grid;gap:12px;margin-top:-34px"></main>
+<body class="bg-[#f8fafc] text-slate-800 font-sans pb-28">
+<header class="bg-white border-b border-slate-100 sticky top-0 z-40 shadow-sm">
+  <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a href="https://burnexz.github.io/my-portofolio/" class="text-xs font-semibold text-slate-600">← Kembali ke Beranda</a>
+    <button data-buka class="bg-red-50 border border-red-200 text-red-600 px-3 py-1.5 rounded-xl text-xs font-bold">🛒 SRC Zokent
+      <span id="jumlahAtas" class="bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[10px] ml-1">0</span></button>
+  </div>
+</header>
+
+<section class="bg-gradient-to-r from-red-600 to-red-700 text-white py-8 px-4 text-center space-y-2">
+  <span class="inline-block bg-amber-400 text-red-950 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">⚡ Mitra SRC - Toko Kelontong Modern</span>
+  <h1 class="text-2xl md:text-3xl font-extrabold">SRC Zokent Jogosimo</h1>
+  <p class="text-white/90 text-xs md:text-sm max-w-lg mx-auto">Belanja sembako &amp; kebutuhan harian dekat, lengkap, dan hemat. Menerima pembayaran <strong class="text-amber-300">Tunai (Cash)</strong> &amp; <strong class="text-amber-300">QRIS</strong>.</p>
+</section>
+
+<main class="max-w-4xl mx-auto px-4 py-6 space-y-6">
+  <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+    <div class="text-center md:text-left">
+      <h3 class="font-bold text-emerald-900 text-sm">🛵 Layanan Pesan-Antar Lokal</h3>
+      <p class="text-[11px] text-emerald-700">Khusus area Jogosimo &amp; sekitarnya, pesan kebutuhan dapur via WhatsApp langsung kami antar.</p>
+    </div>
+    <a id="waAtas" target="_blank" rel="noopener" class="bg-emerald-600 text-white font-bold text-[11px] px-4 py-2 rounded-xl whitespace-nowrap">💬 Pesan via WhatsApp</a>
+  </div>
+
+  <section aria-label="Promo">
+    <div id="slide" class="geser rounded-2xl"></div>
+    <div id="titik" class="flex justify-center gap-1.5 mt-2"></div>
+  </section>
+
+  <section>
+    <h3 class="text-sm font-extrabold mb-3">Pilih Kategori Produk <span class="text-xs font-normal text-slate-500">(Klik untuk melihat isi produk)</span></h3>
+    <div id="kartuKategori" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+  </section>
+
+  <section id="katalog" class="pt-4 border-t border-slate-200 scroll-mt-16">
+    <h3 id="judul" class="text-sm font-extrabold mb-2">📦 Semua Produk Tersedia</h3>
+    <div id="chip" class="flex flex-wrap gap-1.5 text-[11px] font-bold mb-3"></div>
+    <input id="cari" type="search" placeholder="Cari produk..." aria-label="Cari produk" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm mb-3">
+    <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"><p class="text-sm text-slate-500">Memuat produk...</p></div>
+  </section>
+</main>
+
+<div class="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-30">
+  <button data-buka class="w-full bg-slate-900 text-white p-3.5 rounded-2xl shadow-xl flex items-center justify-between font-bold text-xs">
+    <span>🛒 <span id="jumlahBawah">0 Barang</span></span>
+    <span><span id="totalBawah" class="text-emerald-400 font-extrabold mr-2">Rp 0</span><span class="bg-red-600 px-2.5 py-1 rounded-xl text-[10px]">Lihat Keranjang →</span></span>
+  </button>
 </div>
-<div id="bawah" class="bawah"></div>
-<div id="toast" role="status" hidden></div>
+
+<div id="modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
+  <div id="isiModal" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto"></div>
+</div>
+<div id="toast" role="status" class="hidden fixed top-3 left-4 right-4 max-w-md mx-auto z-[60] bg-slate-900 text-white text-sm font-semibold text-center rounded-xl p-3"></div>
+<footer class="py-6 text-center text-[11px] text-slate-400">© 2026 SRC Zokent Jogosimo</footer>
+
 <script type="module">
 import { db } from '../pos/js/supabase-client.js';
 
+const KATEGORI = {
+  sembako: ['🌾', 'Sembako & Beras', 'Sembako', 'Beras, minyak, telur, gula & tepung.'],
+  minuman: ['🥤', 'Minuman Segar', 'Minuman', 'Air mineral, kopi, teh & susu kemasan.'],
+  bumbu: ['🧂', 'Bumbu & Masak', 'Bumbu', 'Kecap, saus, garam & mi instan.'],
+  'mandi-cuci': ['🧼', 'Mandi & Cuci', 'Mandi/Cuci', 'Deterjen, sabun, shampoo & pasta gigi.'],
+  snack: ['🍿', 'Snack & Jajanan', 'Snack', 'Biskuit, keripik & makanan ringan.'],
+  pulsa: ['💳', 'Pulsa & PLN', 'Pulsa', 'Isi pulsa, kuota & token listrik.'],
+};
+const PROMO_AWAL = ['Pesan dari rumah | Pilih produk, bayar, lalu kirim pesanan lewat WhatsApp', 'Bisa QRIS atau tunai | Bayar sesuai yang paling mudah', 'Layanan pesan-antar | Area Jogosimo dan sekitarnya'];
+
 const $ = (id) => document.getElementById(id);
-const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let produk = [], setelan = { wa: '', info_bayar: '' }, ref = crypto.randomUUID(), pesanan = null, layar = 'katalog';
+let produk = [], setelan = { wa: '', info_bayar: '', promo: '' }, kategori = 'semua', ref = crypto.randomUUID(), pesanan = null;
 const keranjang = new Map(); // id -> qty
 
 let tunda;
 function pesan(teks) {
-  const t = $('toast');
-  t.textContent = teks; t.className = 'gagal'; t.hidden = false;
+  $('toast').textContent = teks;
+  $('toast').classList.remove('hidden');
   clearTimeout(tunda);
-  tunda = setTimeout(() => (t.hidden = true), 3500);
+  tunda = setTimeout(() => $('toast').classList.add('hidden'), 3000);
 }
 function galat(e) { console.error(e); pesan(e?.message || 'Terjadi kesalahan. Cek internet.'); }
 async function ambil(janji) { const { data, error } = await janji; if (error) throw error; return data; }
@@ -46,102 +99,156 @@ async function ambil(janji) { const { data, error } = await janji; if (error) th
 async function muat() {
   [produk, setelan] = await Promise.all([
     ambil(db.rpc('toko_katalog')),
-    ambil(db.from('toko_setelan').select('wa,info_bayar').eq('id', 1).single()),
+    ambil(db.from('toko_setelan').select('wa,info_bayar,promo').eq('id', 1).single()),
   ]);
   for (const [id, q] of keranjang) {
     const p = produk.find((x) => x.id === id);
     p && p.stok > 0 ? keranjang.set(id, Math.min(q, p.stok)) : keranjang.delete(id);
   }
 }
-const isiKeranjang = () => [...keranjang].map(([id, qty]) => ({ ...produk.find((p) => p.id === id), qty }));
-const total = () => isiKeranjang().reduce((s, i) => s + i.harga * i.qty, 0);
 
-const tombolQty = (p) => keranjang.has(p.id)
-  ? `<div class="baris"><button data-kurang="${p.id}">−</button><b class="isi" style="text-align:center">${keranjang.get(p.id)}</b><button data-tambah="${p.id}">+</button></div>`
-  : `<button class="pri" data-tambah="${p.id}">Tambah</button>`;
+const isi = () => [...keranjang].map(([id, qty]) => ({ ...produk.find((p) => p.id === id), qty }));
+const total = () => isi().reduce((s, i) => s + i.harga * i.qty, 0);
 
-function daftarProduk(kata = '') {
-  const cocok = produk.filter((p) => p.nama.toLowerCase().includes(kata.toLowerCase()));
-  return cocok.map((p) => `<div class="produk${p.stok > 0 ? '' : ' habis'}">${p.foto_url ? `<img class="foto" src="${esc(p.foto_url)}" alt="" loading="lazy">` : '<div class="foto">🛍️</div>'}
-    <div>${esc(p.nama)}</div><b style="color:var(--pri)">${rp(p.harga)}</b>${p.stok > 0 ? `<small>Stok ${p.stok}</small>${tombolQty(p)}` : '<span class="cap">STOK HABIS</span><button disabled>Tidak tersedia</button>'}</div>`).join('')
-    || '<small>Produk belum ada.</small>';
+function gambarSlide() {
+  const baris = (setelan.promo || '').split('\n').map((b) => b.trim()).filter(Boolean);
+  const daftar = baris.length ? baris : PROMO_AWAL;
+  const warna = ['from-red-600 to-rose-500', 'from-amber-500 to-orange-500', 'from-slate-800 to-slate-600'];
+  $('slide').innerHTML = daftar.map((b, i) => {
+    const [judul, ...ket] = b.split('|');
+    return `<div class="bg-gradient-to-r ${warna[i % 3]} text-white p-6 min-h-[130px] flex flex-col justify-center text-center">
+      <b class="text-lg">${esc(judul.trim())}</b><span class="text-xs mt-1 text-white/90">${esc(ket.join('|').trim())}</span></div>`;
+  }).join('');
+  $('titik').innerHTML = daftar.map((_, i) => `<button data-slide="${i}" aria-label="Promo ${i + 1}" class="w-2 h-2 rounded-full bg-slate-300"></button>`).join('');
+  tandaiSlide();
+}
+const posisi = () => Math.round($('slide').scrollLeft / ($('slide').clientWidth || 1));
+const keSlide = (i) => $('slide').scrollTo({ left: i * $('slide').clientWidth, behavior: 'smooth' });
+function tandaiSlide() { [...$('titik').children].forEach((t, i) => t.classList.toggle('!bg-red-600', i === posisi())); }
+
+function tombol(p) {
+  if (p.stok <= 0) return '<button disabled class="w-full mt-3 bg-slate-300 text-slate-600 font-bold text-[11px] py-1.5 rounded-xl">Tidak tersedia</button>';
+  if (!keranjang.has(p.id)) return `<button data-tambah="${p.id}" class="w-full mt-3 bg-red-600 text-white font-bold text-[11px] py-1.5 rounded-xl">+ Keranjang</button>`;
+  return `<div class="mt-3 flex items-center justify-between text-xs font-bold"><button data-kurang="${p.id}" class="w-8 h-8 bg-slate-100 rounded-lg">−</button>${keranjang.get(p.id)}<button data-tambah="${p.id}" class="w-8 h-8 bg-slate-100 rounded-lg">+</button></div>`;
+}
+
+function gambarProduk() {
+  const kata = $('cari').value.toLowerCase();
+  const cocok = produk.filter((p) => (kategori === 'semua' || p.kategori === kategori) && p.nama.toLowerCase().includes(kata));
+  $('grid').innerHTML = cocok.map((p) => {
+    const k = KATEGORI[p.kategori];
+    const habis = p.stok <= 0;
+    return `<div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between min-w-0 ${habis ? 'grayscale opacity-60' : ''}">
+      <div>${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="" loading="lazy" class="w-full h-24 object-cover rounded-xl mb-2">` : `<div class="w-full h-24 bg-red-50 rounded-xl mb-2 flex items-center justify-center text-3xl">${k?.[0] || '🛒'}</div>`}
+      <span class="text-[9px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">${esc(k?.[2] || 'Lainnya')}</span>
+      <h4 class="font-bold text-xs mt-1 break-words">${esc(p.nama)}</h4>
+      <p class="text-red-600 font-extrabold text-xs mt-0.5">${rp(p.harga)}</p>
+      <p class="text-[10px] mt-0.5 ${habis ? 'font-extrabold text-slate-900' : 'text-slate-500'}">${habis ? 'STOK HABIS' : 'Stok ' + p.stok}</p></div>${tombol(p)}</div>`;
+  }).join('') || '<p class="text-sm text-slate-500">Produk belum ada.</p>';
 }
 
 function gambar() {
   const jumlah = [...keranjang.values()].reduce((a, b) => a + b, 0);
-  $('bawah').innerHTML = layar === 'katalog' && jumlah ? `<button class="pri besar" data-layar="checkout">Keranjang (${jumlah}) · ${rp(total())}</button>` : '';
-  if (layar === 'katalog') {
-    const kata = $('cari')?.value || '';
-    $('isi').innerHTML = `<input id="cari" type="search" placeholder="Cari produk..." value="${esc(kata)}"><div id="grid" class="grid">${daftarProduk(kata)}</div>`;
-    return;
-  }
-  if (layar === 'checkout') {
-    $('isi').innerHTML = `<div class="kartu daftar"><h2>Keranjang</h2>${isiKeranjang().map((i) => `<div class="baris"><span class="isi">${esc(i.nama)}<br><small>${rp(i.harga)}</small></span><button data-kurang="${i.id}">−</button><b>${i.qty}</b><button data-tambah="${i.id}">+</button></div>`).join('')}
-      <div class="baris"><b class="isi">Total</b><b>${rp(total())}</b></div></div>
-      <form id="fPesan" class="kartu"><h2>Data pemesan</h2>
-        <label>Nama<input id="nama" maxlength="60" required></label>
-        <label>Nomor HP / WA<input id="hp" type="tel" required></label>
-        <label>Alamat antar (kosongkan jika ambil di toko)<input id="alamat" maxlength="200"></label>
-        <label>Cara bayar<select id="metode"><option value="transfer">Transfer / e-wallet</option><option value="di tempat">Bayar di tempat</option></select></label>
-        <button class="pri besar">Buat pesanan</button></form>
-      <button data-layar="katalog">← Lanjut belanja</button>`;
-    return;
-  }
-  const lewat = pesanan.metode === 'transfer';
-  $('isi').innerHTML = `<div class="kartu"><h2>Pesanan No. ${pesanan.nomor}</h2><div class="angka">${rp(pesanan.total)}</div>
-    ${lewat ? `<p>Silakan bayar ke:<br><b>${esc(setelan.info_bayar || 'Tanyakan lewat WhatsApp')}</b></p><small>Setelah bayar, kirim pesanan dan lampirkan bukti transfer di WhatsApp.</small>` : '<p>Bayar saat barang diterima.</p>'}</div>
-    ${setelan.wa ? `<button class="pri besar" data-aksi="wa">${lewat ? 'Sudah bayar, kirim ke WhatsApp' : 'Kirim ke WhatsApp'}</button>` : '<div class="kartu merah">Nomor WhatsApp toko belum diatur.</div>'}
-    <button data-layar="katalog">Kembali ke toko</button>`;
+  $('jumlahAtas').textContent = jumlah;
+  $('jumlahBawah').textContent = `${jumlah} Barang`;
+  $('totalBawah').textContent = rp(total());
+  $('kartuKategori').innerHTML = Object.entries(KATEGORI).map(([id, [ikon, nama, , ket]]) => `<button data-kategori="${id}" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-left">
+    <div class="text-3xl mb-2">${ikon}</div><h4 class="font-bold text-xs">${nama}</h4><p class="text-[10px] text-slate-500 mt-0.5">${ket}</p>
+    <span class="inline-block mt-2 text-[9px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">${produk.filter((p) => p.kategori === id).length} Produk</span></button>`).join('');
+  $('chip').innerHTML = [['semua', 'Semua'], ...Object.entries(KATEGORI).map(([id, k]) => [id, k[2]])]
+    .map(([id, nama]) => `<button data-kategori="${id}" class="px-2.5 py-1 rounded-xl ${id === kategori ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600'}">${nama}</button>`).join('');
+  $('judul').textContent = kategori === 'semua' ? '📦 Semua Produk Tersedia' : `${KATEGORI[kategori][0]} ${KATEGORI[kategori][1]}`;
+  gambarProduk();
 }
 
-async function buatPesanan(tombol) {
-  if (!keranjang.size) return pesan('Keranjang kosong');
-  tombol.disabled = true;
+const kotak = 'w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm';
+function gambarModal() {
+  const kepala = (judul) => `<div class="flex justify-between items-center border-b pb-3 mb-3"><h3 class="font-bold">${judul}</h3><button data-tutup aria-label="Tutup" class="text-slate-500 text-lg">✕</button></div>`;
+  if (pesanan) {
+    const qris = pesanan.metode === 'transfer';
+    $('isiModal').innerHTML = kepala(`Pesanan No. ${pesanan.nomor}`) + `<p class="text-center text-2xl font-extrabold text-red-600">${rp(pesanan.total)}</p>
+      ${qris ? `<img src="./qris.jpg" alt="QRIS SRC Zokent" class="w-56 mx-auto my-3 rounded-lg border"><p class="text-center text-xs">${esc(setelan.info_bayar)}</p><p class="text-center text-xs text-slate-500 my-2">Setelah bayar, kirim pesanan dan lampirkan bukti bayar di WhatsApp.</p>` : '<p class="text-center text-sm my-3">Bayar saat barang diterima.</p>'}
+      <button data-wa class="w-full bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl">💬 ${qris ? 'Sudah bayar, kirim ke WhatsApp' : 'Kirim ke WhatsApp'}</button>`;
+    return;
+  }
+  if (!keranjang.size) { $('isiModal').innerHTML = kepala('🛒 Keranjang Belanja Anda') + '<p class="text-center text-sm text-slate-400 py-6">Keranjang masih kosong.</p>'; return; }
+  const lama = { nama: $('nama')?.value || '', hp: $('hp')?.value || '', alamat: $('alamat')?.value || '', metode: $('metode')?.value || 'di tempat' };
+  $('isiModal').innerHTML = kepala('🛒 Keranjang Belanja Anda') + isi().map((i) => `<div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl mb-2 text-xs">
+      <div class="flex-1 min-w-0"><b>${esc(i.nama)}</b><br>${rp(i.harga)} x ${i.qty}</div>
+      <button data-kurang="${i.id}" class="w-8 h-8 bg-white border rounded-lg">−</button><b>${i.qty}</b><button data-tambah="${i.id}" class="w-8 h-8 bg-white border rounded-lg">+</button></div>`).join('') +
+    `<div class="flex justify-between font-extrabold text-sm border-t pt-3 my-3"><span>Total Belanja:</span><span class="text-red-600">${rp(total())}</span></div>
+    <form id="fPesan" class="space-y-2 text-[11px] font-bold">
+      <label class="block">Nama Pembeli<input id="nama" maxlength="60" required class="${kotak}" value="${esc(lama.nama)}"></label>
+      <label class="block">Nomor HP / WA<input id="hp" type="tel" required class="${kotak}" value="${esc(lama.hp)}"></label>
+      <label class="block">Alamat Pengiriman / Catatan<input id="alamat" maxlength="200" required placeholder="Contoh: RT 02/01 Jogosimo" class="${kotak}" value="${esc(lama.alamat)}"></label>
+      <label class="block">Metode Pembayaran<select id="metode" class="${kotak}"><option value="di tempat">COD (bayar di tempat)</option><option value="transfer" ${lama.metode === 'transfer' ? 'selected' : ''}>QRIS / Transfer</option></select></label>
+      <button class="w-full bg-emerald-600 text-white text-sm py-3 rounded-xl">Buat Pesanan</button></form>`;
+}
+
+async function buatPesanan(btn) {
+  btn.disabled = true;
   try {
     const data = { nama: $('nama').value.trim(), hp: $('hp').value.trim(), alamat: $('alamat').value.trim(), metode: $('metode').value };
     const hasil = await ambil(db.rpc('toko_pesan', {
       p_ref: ref, p_nama: data.nama, p_hp: data.hp, p_alamat: data.alamat, p_metode: data.metode,
-      p_items: isiKeranjang().map((i) => ({ id: i.id, qty: i.qty })),
+      p_items: isi().map((i) => ({ id: i.id, qty: i.qty })),
     }));
     pesanan = { ...data, ...hasil };
-    keranjang.clear(); ref = crypto.randomUUID(); layar = 'selesai';
-    gambar(); scrollTo(0, 0);
-  } catch (e) { galat(e); tombol.disabled = false; }
+    keranjang.clear(); ref = crypto.randomUUID();
+    gambar(); gambarModal();
+  } catch (e) { galat(e); btn.disabled = false; }
 }
 
 function keWA() {
   const p = pesanan;
-  const teks = [`Pesanan SRC Zokent No. ${p.nomor}`, `Nama: ${p.nama}`, `HP: ${p.hp}`, `Alamat: ${p.alamat || 'Ambil di toko'}`, '',
-    ...p.items.map((i) => `${i.qty} x ${i.nama} = ${rp(i.qty * i.harga)}`), '', `Total: ${rp(p.total)}`,
-    p.metode === 'transfer' ? 'Sudah saya bayar, bukti transfer saya lampirkan.' : 'Bayar di tempat.'].join('\n');
+  const teks = ['Halo *SRC Zokent*, saya mau pesan:', `No. ${p.nomor}`, `Nama: ${p.nama}`, `HP: ${p.hp}`, `Alamat/Catatan: ${p.alamat}`, '',
+    ...p.items.map((i) => `${i.qty} x ${i.nama} = ${rp(i.qty * i.harga)}`), '', `*Total: ${rp(p.total)}*`,
+    p.metode === 'transfer' ? 'Sudah saya bayar via QRIS/transfer, bukti saya lampirkan.' : 'Bayar di tempat (COD).'].join('\n');
   location.href = `https://wa.me/${setelan.wa}?text=${encodeURIComponent(teks)}`;
 }
 
-document.addEventListener('click', async (e) => {
+function ubahQty(id, d) {
+  const p = produk.find((x) => x.id === id), q = (keranjang.get(id) || 0) + d;
+  if (!p) return;
+  if (q > p.stok) return pesan(`Stok tinggal ${p.stok}`);
+  q > 0 ? keranjang.set(id, q) : keranjang.delete(id);
+  ref = crypto.randomUUID();
+  gambar();
+  if (!$('modal').classList.contains('hidden')) gambarModal();
+}
+
+document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  const d = b.dataset, id = Number(d.tambah || d.kurang);
-  if (id) {
-    const p = produk.find((x) => x.id === id), q = (keranjang.get(id) || 0) + (d.tambah ? 1 : -1);
-    if (!p) return;
-    if (q > p.stok) return pesan(`Stok tinggal ${p.stok}`);
-    q > 0 ? keranjang.set(id, q) : keranjang.delete(id);
-    ref = crypto.randomUUID();
-    if (!keranjang.size) layar = 'katalog';
-    return gambar();
-  }
-  if (d.layar) {
-    layar = d.layar; gambar(); scrollTo(0, 0);
-    if (layar === 'katalog') { try { await muat(); gambar(); } catch (err) { galat(err); } }
-    return;
-  }
-  if (d.aksi === 'wa') keWA();
+  const d = b.dataset;
+  if (d.tambah) return ubahQty(Number(d.tambah), 1);
+  if (d.kurang) return ubahQty(Number(d.kurang), -1);
+  if (d.slide) return keSlide(Number(d.slide));
+  if (d.kategori) { kategori = d.kategori; gambar(); return $('katalog').scrollIntoView({ behavior: 'smooth' }); }
+  if ('buka' in d) { $('modal').classList.remove('hidden'); return gambarModal(); }
+  if ('tutup' in d) { $('modal').classList.add('hidden'); pesanan = null; return; }
+  if ('wa' in d) keWA();
 });
 document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'fPesan') buatPesanan(e.target.querySelector('button')); });
-document.addEventListener('input', (e) => { if (e.target.id === 'cari') $('grid').innerHTML = daftarProduk(e.target.value); });
+$('cari').addEventListener('input', gambarProduk);
+$('slide').addEventListener('scroll', tandaiSlide);
+setInterval(() => {
+  const n = $('slide').children.length;
+  if (n > 1 && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) keSlide((posisi() + 1) % n);
+}, 4000);
 
-$('isi').innerHTML = '<div class="kartu">Memuat produk...</div>';
-muat().then(gambar).catch((e) => { $('isi').innerHTML = '<div class="kartu">Toko online belum bisa dibuka. Coba lagi nanti.</div>'; galat(e); });
+async function mulai() {
+  try {
+    await muat();
+    $('waAtas').href = `https://wa.me/${setelan.wa}?text=${encodeURIComponent('Halo SRC Zokent, saya mau pesan antar kebutuhan toko')}`;
+    gambarSlide();
+    gambar();
+  } catch (e) {
+    $('grid').innerHTML = '<p class="text-sm text-slate-500">Toko online belum bisa dibuka. Coba lagi nanti.</p>';
+    galat(e);
+  }
+}
+mulai();
 </script>
 </body>
 </html>

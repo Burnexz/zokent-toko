@@ -46,3 +46,4 @@ header,header small{color:#fff}
 nav{border-width:1px}nav [aria-current="page"]{background:none}
 @media print{@page{margin:0}body>*{display:none!important}body>#cetak-area{display:block!important;width:48mm;color:#000;font:11px monospace;white-space:pre-wrap}}
 [hidden]{display:none!important}
+select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid #ddd;border-radius:12px;padding:11px;width:100%}

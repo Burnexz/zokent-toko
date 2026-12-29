@@ -32,9 +32,9 @@ async function ambil(janji) {
 
 async function muat() {
   const [produk, pesanan, setelan, trx] = await Promise.all([
-    ambil(db.from('pos_produk').select('id,barcode,nama,harga_beli,harga_jual,stok,foto_url,tampil').eq('aktif', true).limit(1000)),
+    ambil(db.from('pos_produk').select('id,barcode,nama,harga_beli,harga_jual,stok,foto_url,tampil,kategori').eq('aktif', true).limit(1000)),
     ambil(db.from('toko_pesanan').select('*,toko_item(nama,harga,qty)').eq('status', 'baru').order('id')),
-    ambil(db.from('toko_setelan').select('wa,info_bayar').eq('id', 1).single()),
+    ambil(db.from('toko_setelan').select('wa,info_bayar,promo').eq('id', 1).single()),
     pemilik() ? ambil(db.from('pos_transaksi').select('id,total,dibuat_pada,pos_item(harga,harga_beli,qty)').order('id', { ascending: false }).limit(500)) : [],
   ]);
   data = {
@@ -94,6 +94,7 @@ const HALAMAN = {
         <div class="dua"><label>Harga beli<input id="beli" type="number" inputmode="numeric" min="0" required></label>
         <label>Harga jual<input id="jual" type="number" inputmode="numeric" min="1" required></label></div>
         <label>Jumlah masuk (minus = koreksi, 0 = ubah data saja)<input id="qty" type="number" step="1" value="1" required></label>
+        <label>Kategori<select id="kategori">${[['sembako','Sembako & Beras'],['minuman','Minuman'],['bumbu','Bumbu & Masak'],['mandi-cuci','Mandi & Cuci'],['snack','Snack'],['pulsa','Pulsa & PLN']].map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
         <label>Foto produk<input id="foto" type="file" accept="image/*"></label>
         <label style="display:flex;gap:8px"><input id="tampil" type="checkbox" checked style="width:auto">Tampilkan di toko online</label>
         <button class="pri besar">Simpan</button>
@@ -111,6 +112,7 @@ const HALAMAN = {
     return `<form id="fSetelan" class="kartu"><h2>Toko online</h2>
       <label>Nomor WhatsApp toko<input id="wa" inputmode="tel" placeholder="62812xxxxxxx" value="${esc(data.setelan.wa)}" required></label>
       <label>Info pembayaran<input id="infoBayar" maxlength="200" placeholder="Contoh: BRI 1234 a.n. ..., atau DANA 08..." value="${esc(data.setelan.info_bayar)}" required></label>
+      <label>Slide promo (satu baris satu slide: Judul | keterangan)<textarea id="promo" rows="4" maxlength="600" placeholder="Minyak goreng murah | Sampai hari Minggu">${esc(data.setelan.promo)}</textarea></label>
       <button class="pri">Simpan</button></form>`;
   },
 };
@@ -150,7 +152,7 @@ async function isiBarang(kode) {
   $('barcode').value = kode;
   const b = data.barang[kode];
   if (b) {
-    $('nama').value = b.nama; $('beli').value = b.beli; $('jual').value = b.jual; $('tampil').checked = b.tampil;
+    $('nama').value = b.nama; $('beli').value = b.beli; $('jual').value = b.jual; $('tampil').checked = b.tampil; $('kategori').value = b.kategori;
     $('info').textContent = `Sudah terdaftar, stok ${b.stok}`;
     return;
   }
@@ -214,7 +216,7 @@ async function simpanBarang(form) {
     const stok = await ambil(db.rpc('toko_simpan', {
       p_request_id: refMasuk, p_barcode: $('barcode').value.trim(), p_nama: nama,
       p_beli: Number($('beli').value), p_jual: Number($('jual').value), p_qty: Number($('qty').value),
-      p_tampil: $('tampil').checked, p_foto: await unggahFoto($('foto').files[0]),
+      p_tampil: $('tampil').checked, p_kategori: $('kategori').value, p_foto: await unggahFoto($('foto').files[0]),
     }));
     refMasuk = crypto.randomUUID();
     await segarkan();
@@ -310,7 +312,7 @@ document.addEventListener('submit', async (e) => {
     if (e.target.id === 'fBarang') await simpanBarang(e.target);
     if (e.target.id === 'fSetelan') {
       const wa = $('wa').value.replace(/\D/g, '').replace(/^0/, '62');
-      await ambil(db.from('toko_setelan').update({ wa, info_bayar: $('infoBayar').value.trim() }).eq('id', 1));
+      await ambil(db.from('toko_setelan').update({ wa, info_bayar: $('infoBayar').value.trim(), promo: $('promo').value.trim() }).eq('id', 1));
       await segarkan();
       pesan('Tersimpan');
     }
