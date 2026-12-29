@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kasir Zokent</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#d0111b">
 <style>
-:root{--bg:#fff4f4;--card:#fff;--fg:#2b1418;--mut:#75575b;--line:#f3d0d4;--pri:#c8102e;--on:#fff;--bad:#b00020;--sun:#c8102e;--sunfg:#fff;--ok:#146c43}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a0e10;--card:#291619;--fg:#fbeaec;--mut:#c9a5a9;--line:#4d2a30;--pri:#d9273f;--bad:#ff9aa2;--sun:#8f0f24;--sunfg:#fff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1a0e10;--card:#291619;--fg:#fbeaec;--mut:#c9a5a9;--line:#4d2a30;--pri:#d9273f;--bad:#ff9aa2;--sun:#8f0f24;--sunfg:#fff;color-scheme:dark}
+:root{--bg:#fff;--card:#fff;--fg:#222;--mut:#6b6b6b;--line:#ececec;--pri:#d0111b;--on:#fff;--bad:#c4000f;--ok:#146c43;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px 'Fredoka',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 #app{max-width:480px;margin:auto;padding:12px 16px 96px;display:grid;gap:12px}
@@ -39,6 +37,16 @@ nav [aria-current="page"]{background:var(--bg);color:var(--pri)}
 pre{font:12px ui-monospace,monospace;white-space:pre-wrap;margin:0}
 #cetak-area{display:none}
 @media print{@page{margin:0}body>*{display:none!important}body>#cetak-area{display:block!important;width:48mm;color:#000;font:11px monospace;white-space:pre-wrap}}
+/* gaya putih-merah */
+header{background:var(--pri);color:#fff;border:0;border-radius:0 0 24px 24px;box-shadow:none;margin:-12px -16px 0;padding:16px 16px 20px}
+header small{color:#fff}
+.kartu{border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.hero{background:var(--card);color:var(--fg);border:1px solid var(--line);border-left:6px solid var(--pri);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.hero .angka{color:var(--pri)}
+button,input{border-width:1px;border-color:#ddd;box-shadow:none}
+.pri{border-color:var(--pri)}
+nav{border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+nav [aria-current="page"]{background:#fff0f0}
 </style>
 </head>
 <body>
