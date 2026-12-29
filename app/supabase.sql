@@ -222,7 +222,7 @@ create or replace function public.toko_katalog()
 returns table (id bigint, nama text, harga bigint, stok integer, foto_url text)
 language sql stable security definer set search_path = public as $$
   select p.id, p.nama, p.harga_jual, p.stok, p.foto_url from pos_produk p
-  where p.aktif and p.tampil and p.stok > 0 and p.harga_jual > 0 order by p.nama
+  where p.aktif and p.tampil and p.harga_jual > 0 order by (p.stok = 0), p.nama
 $$;
 
 -- Pesanan pelanggan: harga dihitung di database, stok belum dipotong
