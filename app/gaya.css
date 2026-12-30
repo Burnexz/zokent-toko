@@ -76,3 +76,13 @@ select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px s
 /* jam di header */
 #jam{margin-left:auto;text-align:right;line-height:1.25;font-variant-numeric:tabular-nums}
 #jam b{display:block;font-size:20px}#jam small{display:block;font-size:12px}
+
+/* menu bawah lebih besar di layar lebar: ikon di samping tulisan */
+@media screen and (min-width:900px){
+  #app{padding-bottom:120px}
+  nav{gap:12px;padding:12px 24px}
+  nav button{display:flex;align-items:center;justify-content:center;gap:10px;max-width:220px;padding:14px 12px;font-size:18px;border-radius:16px}
+  nav span{font-size:30px;line-height:1}
+  nav [aria-current="page"]{background:color-mix(in srgb,var(--pri) 10%,var(--card))}
+  .k-bayar{max-height:calc(100vh - 140px)}
+}
