@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="only light">
 <title>SRC Zokent Jogosimo - Belanja Online</title>
+<link rel="manifest" href="belanja.webmanifest">
+<meta name="theme-color" content="#d0111b">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <style>
 .geser{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -64,6 +67,7 @@
 <div id="modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center">
   <div id="isiModal" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto"></div>
 </div>
+<button id="btnPasang" type="button" hidden class="fixed bottom-24 right-4 z-30 bg-red-600 text-white font-bold text-xs px-4 py-3 rounded-full shadow-xl">📲 Pasang aplikasi</button>
 <div id="toast" role="status" class="hidden fixed top-3 left-4 right-4 max-w-md mx-auto z-[60] bg-slate-900 text-white text-sm font-semibold text-center rounded-xl p-3"></div>
 <footer class="py-6 text-center text-[11px] text-slate-400">© 2026 SRC Zokent Jogosimo</footer>
 
@@ -253,6 +257,20 @@ async function mulai() {
     galat(e);
   }
 }
+// Tombol pasang hanya muncul kalau browser mengizinkan aplikasi dipasang
+let ajakan = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ajakan = e; $('btnPasang').hidden = false; });
+addEventListener('appinstalled', () => { $('btnPasang').hidden = true; });
+$('btnPasang').addEventListener('click', async () => {
+  try {
+    if (!ajakan) return;
+    await ajakan.prompt();
+    ajakan = null;
+    $('btnPasang').hidden = true;
+  } catch (e) { galat(e); }
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch((e) => console.warn(e));
+
 mulai();
 </script>
 </body>
