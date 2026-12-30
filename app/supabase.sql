@@ -327,3 +327,7 @@ do $$ begin
       with check (bucket_id = 'foto-produk' and public.pos_peran() = 'admin');
   end if;
 end $$;
+
+-- Batasi unggahan foto: gambar saja, maksimal 2 MB
+update storage.buckets set file_size_limit = 2097152, allowed_mime_types = array['image/jpeg','image/png','image/webp']
+where id = 'foto-produk';
