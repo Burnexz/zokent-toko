@@ -184,7 +184,8 @@ function gambar() {
   $('menu').hidden = !peran;
   if (!peran) {
     $('isi').innerHTML = `<form id="fMasuk" class="kartu"><h2>Masuk</h2><input id="email" type="email" placeholder="Email" autocomplete="username" required>
-      <input id="sandi" type="password" placeholder="Kata sandi" autocomplete="current-password" required><button class="pri besar">Masuk</button></form>`;
+      <div class="baris"><input id="sandi" class="isi" type="password" placeholder="Kata sandi" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+      <button type="button" id="btnMata" data-aksi="mata" aria-label="Tampilkan kata sandi" aria-pressed="false">👁️</button></div><button class="pri besar">Masuk</button></form>`;
     return;
   }
   $('menu').innerHTML = [['beranda', '🏠', 'Beranda'], ['kasir', '🧾', 'Kasir'], ['pesanan', '🛍️', 'Pesanan'], ['stok', '📦', 'Stok'], ['atur', '⚙️', 'Atur']]
@@ -327,6 +328,13 @@ async function bukaKamera() {
 const AKSI = {
   kamera: bukaKamera,
   batalIklan() { iklanUbah = null; gambar(); },
+  mata() {
+    const lihat = $('sandi').type === 'password';
+    $('sandi').type = lihat ? 'text' : 'password';
+    $('btnMata').textContent = lihat ? '🙈' : '👁️';
+    $('btnMata').setAttribute('aria-pressed', lihat);
+    $('btnMata').setAttribute('aria-label', lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+  },
   pas() { $('bayar').value = total(); refJual = crypto.randomUUID(); hitung(); },
   bayar,
   segar: segarkan,
