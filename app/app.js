@@ -191,6 +191,8 @@ function gambar() {
   $('menu').innerHTML = [['beranda', '🏠', 'Beranda'], ['kasir', '🧾', 'Kasir'], ['pesanan', '🛍️', 'Pesanan'], ['stok', '📦', 'Stok'], ['atur', '⚙️', 'Atur']]
     .map(([id, ikon, label]) => `<button data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}><span>${ikon}</span>${label}</button>`).join('');
   $('isi').innerHTML = HALAMAN[tab]();
+  // Di komputer, kursor selalu kembali ke kolom scan supaya scanner USB bisa dipakai berturut-turut
+  if (matchMedia('(pointer: fine)').matches) $('kode')?.focus({ preventScroll: true });
 }
 
 function tambah(k, d) {
