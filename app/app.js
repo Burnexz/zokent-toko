@@ -68,15 +68,22 @@ const HALAMAN = {
       <div class="kartu daftar"><h2>Stok menipis</h2>${tipis.map((b) => `<div class="baris"><span class="isi">${esc(b.nama)}</span><b class="merah">${b.stok}</b></div>`).join('') || '<small>Aman.</small>'}</div>
       <div class="kartu"><h2>Toko online</h2><small>Kirim alamat ini ke pelanggan:</small><p style="overflow-wrap:anywhere">${esc(new URL('belanja.html', location.href).href)}</p><button data-aksi="salin">Salin alamat</button></div>`;
   },
+  // Di HP: satu kolom (scan, keranjang, daftar barang). Di layar lebar: barang di kiri, keranjang di kanan.
   kasir() {
-    return `${scanner()}<div id="hasil"></div>
-      <div class="kartu daftar">${[...keranjang].map(([k, q]) => `<div class="baris"><span class="isi">${esc(data.barang[k]?.nama)}<br><small>${rp(data.barang[k]?.jual)}</small></span>
-        <button data-kurang="${esc(k)}">−</button><b>${q}</b><button data-tambah="${esc(k)}">+</button></div>`).join('') || '<small>Keranjang kosong. Scan barang.</small>'}</div>
-      <div class="baris"><span class="isi">Total</span><span class="angka">${rp(total())}</span></div>
-      <input id="bayar" type="number" inputmode="numeric" min="0" placeholder="Uang bayar">
-      <div class="dua"><button data-aksi="pas">Uang pas</button><div class="baris">Kembali <b id="kembali">Rp0</b></div></div>
-      <button class="pri besar" data-aksi="bayar">BAYAR</button>
-      ${struk ? `<div class="kartu"><pre>${esc(struk)}</pre><button data-aksi="cetak">Cetak struk</button></div>` : ''}`;
+    const barang = Object.entries(data.barang).sort((a, b) => a[1].nama.localeCompare(b[1].nama));
+    return `<div class="k-cari">${scanner()}<div id="hasil"></div></div>
+      <div class="k-bayar">
+        <div class="kartu daftar"><h2>Keranjang</h2>${[...keranjang].map(([k, q]) => `<div class="baris"><span class="isi">${esc(data.barang[k]?.nama)}<br><small>${rp(data.barang[k]?.jual)}</small></span>
+          <button data-kurang="${esc(k)}">−</button><b>${q}</b><button data-tambah="${esc(k)}">+</button></div>`).join('') || '<small>Keranjang kosong. Scan atau pilih barang.</small>'}</div>
+        <div class="baris"><span class="isi">Total</span><span class="angka">${rp(total())}</span></div>
+        <input id="bayar" type="number" inputmode="numeric" min="0" placeholder="Uang bayar">
+        <div class="dua"><button data-aksi="pas">Uang pas</button><div class="baris">Kembali <b id="kembali">Rp0</b></div></div>
+        <button class="pri besar" data-aksi="bayar">BAYAR</button>
+        ${struk ? `<div class="kartu"><pre>${esc(struk)}</pre><button data-aksi="cetak">Cetak struk</button></div>` : ''}
+      </div>
+      <div class="k-barang">${barang.map(([k, b]) => `<button type="button" data-tambah="${esc(k)}" ${b.stok > 0 ? '' : 'disabled'}>
+        ${b.foto_url ? `<img src="${esc(b.foto_url)}" alt="" loading="lazy">` : '<span class="tanpa-foto">📦</span>'}
+        <span>${esc(b.nama)}</span><b>${rp(b.jual)}</b><small>${b.stok > 0 ? 'Stok ' + b.stok : 'Habis'}</small></button>`).join('')}</div>`;
   },
   pesanan() {
     return `<button data-aksi="segar">↻ Muat ulang</button>` + (data.pesanan.map((o) => `<div class="kartu daftar">
@@ -182,6 +189,7 @@ function gambar() {
   $('btnPeran').hidden = !peran;
   $('btnPeran').textContent = 'Keluar';
   $('menu').hidden = !peran;
+  $('isi').dataset.tab = peran ? tab : 'masuk'; // dipakai CSS untuk tata letak layar lebar
   if (!peran) {
     $('isi').innerHTML = `<form id="fMasuk" class="kartu"><h2>Masuk</h2><input id="email" type="email" placeholder="Email" autocomplete="username" required>
       <div class="baris"><input id="sandi" class="isi" type="password" placeholder="Kata sandi" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>

@@ -47,3 +47,28 @@ nav{border-width:1px}nav [aria-current="page"]{background:none}
 @media print{@page{margin:0}body>*{display:none!important}body>#cetak-area{display:block!important;width:48mm;color:#000;font:11px monospace;white-space:pre-wrap}}
 [hidden]{display:none!important}
 select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid #ddd;border-radius:12px;padding:11px;width:100%}
+
+/* kasir: daftar barang yang bisa diketuk */
+#isi>*{min-width:0}
+.k-cari,.k-bayar{display:grid;gap:10px;align-content:start}
+.k-barang{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start}
+.k-barang button{display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 10px #0000000f}
+.k-barang img,.k-barang .tanpa-foto{width:100%;height:80px;object-fit:contain;display:grid;place-items:center;font-size:34px}
+.k-barang b{color:var(--pri)}
+.k-barang button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+
+/* layar lebar: komputer, laptop, tablet mendatar */
+@media screen and (min-width:900px){
+  #app{max-width:1180px;padding-inline:24px}
+  header{margin:0 -24px;padding-inline:24px}
+  #isi{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  #isi[data-tab="masuk"]{grid-template-columns:minmax(0,420px);justify-content:center}
+  #isi[data-tab="kasir"]{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto 1fr;grid-template-areas:"cari bayar" "barang bayar"}
+  .k-cari{grid-area:cari}.k-barang{grid-area:barang}
+  .k-bayar{grid-area:bayar;position:sticky;top:12px;max-height:calc(100vh - 110px);overflow-y:auto}
+  #isi[data-tab="beranda"]>.hero,#isi[data-tab="beranda"]>.menu,
+  #isi[data-tab="stok"]>#fScan,#isi[data-tab="stok"]>[data-aksi="kamera"],#isi[data-tab="stok"]>#pratinjau,
+  #isi[data-tab="pesanan"]>[data-aksi="segar"]{grid-column:1/-1}
+  #isi[data-tab="pesanan"]{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  #isi[data-tab="riwayat"]{grid-template-columns:minmax(0,720px);justify-content:center}
+}
