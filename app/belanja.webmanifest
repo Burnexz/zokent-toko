@@ -1,2 +1,28 @@
-{"id":"./belanja.html","name":"SRC Zokent Belanja","short_name":"SRC Zokent","start_url":"./belanja.html","scope":"./belanja.html","display":"standalone","background_color":"#ffffff","theme_color":"#d0111b",
-"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+ "id": "./belanja.html",
+ "name": "SRC Zokent Belanja",
+ "short_name": "SRC Zokent",
+ "start_url": "./belanja.html",
+ "scope": "./belanja.html",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#d0111b",
+ "icons": [
+  {
+   "src": "ikon-toko-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-toko-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "ikon-toko-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
