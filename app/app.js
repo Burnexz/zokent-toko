@@ -4,7 +4,8 @@ const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let data = { barang: {}, trx: [], pesanan: [], setelan: { wa: '', info_bayar: '' } };
+let data = { barang: {}, trx: [], pesanan: [], setelan: { wa: '', info_bayar: '' }, iklan: [] };
+let iklanUbah = null;
 let peran = null, tab = 'beranda', struk = '', kamera = null, sibuk = false;
 let refJual = crypto.randomUUID(), refMasuk = crypto.randomUUID();
 const keranjang = new Map();
@@ -31,15 +32,16 @@ async function ambil(janji) {
 }
 
 async function muat() {
-  const [produk, pesanan, setelan, trx] = await Promise.all([
+  const [produk, pesanan, setelan, trx, iklan] = await Promise.all([
     ambil(db.from('pos_produk').select('id,barcode,nama,harga_beli,harga_jual,stok,foto_url,tampil,kategori').eq('aktif', true).limit(1000)),
     ambil(db.from('toko_pesanan').select('*,toko_item(nama,harga,qty)').eq('status', 'baru').order('id')),
-    ambil(db.from('toko_setelan').select('wa,info_bayar,promo').eq('id', 1).single()),
+    ambil(db.from('toko_setelan').select('wa,info_bayar').eq('id', 1).single()),
     pemilik() ? ambil(db.from('pos_transaksi').select('id,total,dibuat_pada,pos_item(harga,harga_beli,qty)').order('id', { ascending: false }).limit(500)) : [],
+    pemilik() ? ambil(db.from('toko_iklan').select('*').order('id', { ascending: false })) : [],
   ]);
   data = {
     barang: Object.fromEntries(produk.map((p) => [p.barcode, { ...p, jual: p.harga_jual, beli: p.harga_beli }])),
-    pesanan, setelan, trx,
+    pesanan, setelan, trx, iklan,
   };
 }
 async function segarkan() {
@@ -112,10 +114,67 @@ const HALAMAN = {
     return `<form id="fSetelan" class="kartu"><h2>Toko online</h2>
       <label>Nomor WhatsApp toko<input id="wa" inputmode="tel" placeholder="62812xxxxxxx" value="${esc(data.setelan.wa)}" required></label>
       <label>Info pembayaran<input id="infoBayar" maxlength="200" placeholder="Contoh: BRI 1234 a.n. ..., atau DANA 08..." value="${esc(data.setelan.info_bayar)}" required></label>
-      <label>Slide promo (satu baris satu slide: Judul | keterangan)<textarea id="promo" rows="4" maxlength="600" placeholder="Minyak goreng murah | Sampai hari Minggu">${esc(data.setelan.promo)}</textarea></label>
-      <button class="pri">Simpan</button></form>`;
+      <button class="pri">Simpan</button></form>${formIklan()}`;
   },
 };
+
+// Iklan promo yang tampil sebagai slide di toko online
+function statusIklan(i) {
+  const hari = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  if (!i.aktif) return 'Disembunyikan';
+  if (i.mulai && i.mulai > hari) return 'Mulai ' + i.mulai;
+  if (i.selesai && i.selesai < hari) return 'Sudah berakhir';
+  return 'Sedang tayang';
+}
+function formIklan() {
+  const i = data.iklan.find((x) => x.id === iklanUbah) || { judul: '', ket: '', aktif: true };
+  const barang = Object.values(data.barang).sort((a, b) => a.nama.localeCompare(b.nama));
+  return `<form id="fIklan" class="kartu"><h2>${i.id ? 'Ubah iklan' : 'Pasang iklan promo'}</h2>
+      <label>Judul<input id="iklanJudul" maxlength="60" required placeholder="Contoh: Aqua dingin, segar!" value="${esc(i.judul)}"></label>
+      <label>Keterangan<input id="iklanKet" maxlength="120" placeholder="Contoh: Promo sampai hari Minggu" value="${esc(i.ket)}"></label>
+      <label>Gambar iklan (lebih bagus melebar)<input id="iklanFoto" type="file" accept="image/*"></label>
+      <label>Barang yang dipromosikan<select id="iklanProduk"><option value="">Tidak ada</option>${barang.map((b) => `<option value="${b.id}" ${b.id === i.produk_id ? 'selected' : ''}>${esc(b.nama)}</option>`).join('')}</select></label>
+      <div class="dua"><label>Mulai tayang<input id="iklanMulai" type="date" value="${esc(i.mulai)}"></label><label>Sampai<input id="iklanSelesai" type="date" value="${esc(i.selesai)}"></label></div>
+      <label class="baris"><input id="iklanAktif" type="checkbox" style="width:auto" ${i.aktif ? 'checked' : ''}> Tampilkan</label>
+      <button class="pri">${i.id ? 'Simpan perubahan' : 'Pasang iklan'}</button>
+      ${i.id ? '<button type="button" data-aksi="batalIklan">Batal ubah</button>' : ''}</form>
+    <div class="kartu daftar"><h2>Daftar iklan</h2>${data.iklan.map((x) => `<div class="baris"><span class="isi">${esc(x.judul)}<br><small>${esc(statusIklan(x))}</small></span>
+      <button data-iklan-ubah="${x.id}">Ubah</button><button data-iklan-hapus="${x.id}">${yakinHapus === x.id ? 'Yakin?' : 'Hapus'}</button></div>`).join('') || '<small>Belum ada iklan.</small>'}</div>`;
+}
+
+async function simpanIklan(form) {
+  const tombol = form.querySelector('.pri');
+  tombol.disabled = true;
+  try {
+    const isian = {
+      judul: $('iklanJudul').value.trim(), ket: $('iklanKet').value.trim(),
+      produk_id: Number($('iklanProduk').value) || null,
+      mulai: $('iklanMulai').value || null, selesai: $('iklanSelesai').value || null,
+      aktif: $('iklanAktif').checked,
+    };
+    if (!isian.judul) throw new Error('Judul iklan wajib diisi');
+    if (isian.mulai && isian.selesai && isian.selesai < isian.mulai) throw new Error('Tanggal selesai lebih awal dari tanggal mulai');
+    const foto = await unggahFoto($('iklanFoto').files[0], 1000);
+    if (foto) isian.foto_url = foto;
+    await ambil(iklanUbah ? db.from('toko_iklan').update(isian).eq('id', iklanUbah) : db.from('toko_iklan').insert(isian));
+    iklanUbah = null;
+    await segarkan();
+    pesan('Iklan tersimpan');
+  } catch (e) { galat(e); }
+  finally { tombol.disabled = false; }
+}
+
+let yakinHapus = null;
+async function hapusIklan(id) {
+  if (yakinHapus !== id) { yakinHapus = id; return gambar(); } // ketuk dua kali
+  yakinHapus = null;
+  try {
+    await ambil(db.from('toko_iklan').delete().eq('id', id));
+    if (iklanUbah === id) iklanUbah = null;
+    await segarkan();
+    pesan('Iklan dihapus');
+  } catch (e) { galat(e); }
+}
 
 function gambar() {
   matikanKamera();
@@ -197,10 +256,10 @@ async function bayar() {
 }
 
 // Perkecil foto sebelum diunggah supaya hemat kuota
-async function unggahFoto(berkas) {
+async function unggahFoto(berkas, maks = 600) {
   if (!berkas) return null;
   const gbr = await createImageBitmap(berkas);
-  const skala = Math.min(1, 600 / Math.max(gbr.width, gbr.height));
+  const skala = Math.min(1, maks / Math.max(gbr.width, gbr.height));
   const c = Object.assign(document.createElement('canvas'), { width: gbr.width * skala, height: gbr.height * skala });
   c.getContext('2d').drawImage(gbr, 0, 0, c.width, c.height);
   const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
@@ -267,6 +326,7 @@ async function bukaKamera() {
 
 const AKSI = {
   kamera: bukaKamera,
+  batalIklan() { iklanUbah = null; gambar(); },
   pas() { $('bayar').value = total(); refJual = crypto.randomUUID(); hitung(); },
   bayar,
   segar: segarkan,
@@ -298,6 +358,8 @@ document.addEventListener('click', async (e) => {
   if (d.ubah) { isiBarang(d.ubah); $('qty').value = 0; return scrollTo(0, 0); }
   if (d.lunas) return proses(Number(d.lunas), true);
   if (d.batal) return proses(Number(d.batal), false);
+  if (d.iklanUbah) { iklanUbah = Number(d.iklanUbah); gambar(); return $('fIklan').scrollIntoView({ behavior: 'smooth' }); }
+  if (d.iklanHapus) return hapusIklan(Number(d.iklanHapus));
   if (d.aksi) AKSI[d.aksi]();
 });
 
@@ -310,9 +372,10 @@ document.addEventListener('submit', async (e) => {
       await masuk();
     }
     if (e.target.id === 'fBarang') await simpanBarang(e.target);
+    if (e.target.id === 'fIklan') await simpanIklan(e.target);
     if (e.target.id === 'fSetelan') {
       const wa = $('wa').value.replace(/\D/g, '').replace(/^0/, '62');
-      await ambil(db.from('toko_setelan').update({ wa, info_bayar: $('infoBayar').value.trim(), promo: $('promo').value.trim() }).eq('id', 1));
+      await ambil(db.from('toko_setelan').update({ wa, info_bayar: $('infoBayar').value.trim() }).eq('id', 1));
       await segarkan();
       pesan('Tersimpan');
     }

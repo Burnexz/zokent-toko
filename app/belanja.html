@@ -83,7 +83,7 @@ const PROMO_AWAL = ['Pesan dari rumah | Pilih produk, bayar, lalu kirim pesanan 
 const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let produk = [], setelan = { wa: '', info_bayar: '', promo: '' }, kategori = 'semua', ref = crypto.randomUUID(), pesanan = null;
+let produk = [], setelan = { wa: '', info_bayar: '' }, iklan = [], kategori = 'semua', ref = crypto.randomUUID(), pesanan = null;
 const keranjang = new Map(); // id -> qty
 
 let tunda;
@@ -97,9 +97,10 @@ function galat(e) { console.error(e); pesan(e?.message || 'Terjadi kesalahan. Ce
 async function ambil(janji) { const { data, error } = await janji; if (error) throw error; return data; }
 
 async function muat() {
-  [produk, setelan] = await Promise.all([
+  [produk, setelan, iklan] = await Promise.all([
     ambil(db.rpc('toko_katalog')),
-    ambil(db.from('toko_setelan').select('wa,info_bayar,promo').eq('id', 1).single()),
+    ambil(db.from('toko_setelan').select('wa,info_bayar').eq('id', 1).single()),
+    ambil(db.rpc('toko_promo')).catch((e) => { console.error(e); return []; }), // iklan gagal, katalog tetap tampil
   ]);
   for (const [id, q] of keranjang) {
     const p = produk.find((x) => x.id === id);
@@ -111,13 +112,16 @@ const isi = () => [...keranjang].map(([id, qty]) => ({ ...produk.find((p) => p.i
 const total = () => isi().reduce((s, i) => s + i.harga * i.qty, 0);
 
 function gambarSlide() {
-  const baris = (setelan.promo || '').split('\n').map((b) => b.trim()).filter(Boolean);
-  const daftar = baris.length ? baris : PROMO_AWAL;
+  const daftar = iklan.length ? iklan : PROMO_AWAL.map((b) => { const [judul, ket = ''] = b.split('|'); return { judul: judul.trim(), ket: ket.trim() }; });
   const warna = ['from-red-600 to-rose-500', 'from-amber-500 to-orange-500', 'from-slate-800 to-slate-600'];
-  $('slide').innerHTML = daftar.map((b, i) => {
-    const [judul, ...ket] = b.split('|');
-    return `<div class="bg-gradient-to-r ${warna[i % 3]} text-white p-6 min-h-[130px] flex flex-col justify-center text-center">
-      <b class="text-lg">${esc(judul.trim())}</b><span class="text-xs mt-1 text-white/90">${esc(ket.join('|').trim())}</span></div>`;
+  $('slide').innerHTML = daftar.map((x, i) => {
+    const p = produk.find((y) => y.id === x.produk_id);
+    const aksi = !p ? '' : p.stok > 0
+      ? `<button data-iklan="${p.id}" class="mt-2 self-start bg-white text-red-600 font-extrabold text-xs px-4 py-2 rounded-xl">Beli ${rp(p.harga)}</button>`
+      : '<span class="mt-2 self-start bg-slate-200 text-slate-700 font-extrabold text-xs px-4 py-2 rounded-xl">Stok habis</span>';
+    return `<div class="relative h-48 overflow-hidden text-white bg-gradient-to-r ${warna[i % 3]}">
+      ${x.foto_url ? `<img src="${esc(x.foto_url)}" alt="" class="absolute inset-0 w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>` : ''}
+      <div class="relative h-full flex flex-col justify-end p-5"><b class="text-lg leading-tight break-words">${esc(x.judul)}</b><span class="text-xs mt-1 break-words">${esc(x.ket)}</span>${aksi}</div></div>`;
   }).join('');
   $('titik').innerHTML = daftar.map((_, i) => `<button data-slide="${i}" aria-label="Promo ${i + 1}" class="w-2 h-2 rounded-full bg-slate-300"></button>`).join('');
   tandaiSlide();
@@ -223,6 +227,7 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if (d.tambah) return ubahQty(Number(d.tambah), 1);
   if (d.kurang) return ubahQty(Number(d.kurang), -1);
+  if (d.iklan) { const id = Number(d.iklan); if (!keranjang.has(id)) ubahQty(id, 1); $('modal').classList.remove('hidden'); return gambarModal(); }
   if (d.slide) return keSlide(Number(d.slide));
   if (d.kategori) { kategori = d.kategori; gambar(); return $('katalog').scrollIntoView({ behavior: 'smooth' }); }
   if ('buka' in d) { $('modal').classList.remove('hidden'); return gambarModal(); }
