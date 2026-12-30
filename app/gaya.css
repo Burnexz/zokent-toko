@@ -72,3 +72,7 @@ select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px s
   #isi[data-tab="pesanan"]{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
   #isi[data-tab="riwayat"]{grid-template-columns:minmax(0,720px);justify-content:center}
 }
+
+/* jam di header */
+#jam{margin-left:auto;text-align:right;line-height:1.25;font-variant-numeric:tabular-nums}
+#jam b{display:block;font-size:20px}#jam small{display:block;font-size:12px}

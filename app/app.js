@@ -401,6 +401,16 @@ document.addEventListener('submit', async (e) => {
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'bayar') { refJual = crypto.randomUUID(); hitung(); } });
 
+// Jam berjalan di header, mengikuti jam perangkat
+function detak() {
+  const kini = new Date();
+  const [jam, tanggal] = $('jam').children;
+  jam.textContent = kini.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  tanggal.textContent = kini.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+detak();
+setInterval(detak, 1000);
+
 gambar();
 masuk().catch(galat);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch((e) => console.warn(e));
