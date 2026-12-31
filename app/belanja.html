@@ -45,14 +45,9 @@
     <div id="titik" class="flex justify-center gap-1.5 mt-2"></div>
   </section>
 
-  <section>
-    <h3 class="text-sm font-extrabold mb-3">Pilih Kategori Produk <span class="text-xs font-normal text-slate-500">(Klik untuk melihat isi produk)</span></h3>
-    <div id="kartuKategori" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-  </section>
-
   <section id="katalog" class="pt-4 border-t border-slate-200 scroll-mt-16">
     <h3 id="judul" class="text-sm font-extrabold mb-2">📦 Semua Produk Tersedia</h3>
-    <div id="chip" class="flex flex-wrap gap-1.5 text-[11px] font-bold mb-3"></div>
+    <div id="chip" aria-label="Pilih kategori" class="flex gap-4 overflow-x-auto whitespace-nowrap text-xs font-bold border-b border-slate-200 mb-3"></div>
     <input id="cari" type="search" placeholder="Cari produk..." aria-label="Cari produk" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm mb-3">
     <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"><p class="text-sm text-slate-500">Memuat produk...</p></div>
   </section>
@@ -178,11 +173,8 @@ function gambar() {
   $('jumlahAtas').textContent = jumlah;
   $('jumlahBawah').textContent = `${jumlah} Barang`;
   $('totalBawah').textContent = rp(total());
-  $('kartuKategori').innerHTML = Object.entries(KATEGORI).map(([id, [ikon, nama, , ket]]) => `<button data-kategori="${id}" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-left">
-    <div class="text-3xl mb-2">${ikon}</div><h4 class="font-bold text-xs">${nama}</h4><p class="text-[10px] text-slate-500 mt-0.5">${ket}</p>
-    <span class="inline-block mt-2 text-[9px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">${produk.filter((p) => p.kategori === id).length} Produk</span></button>`).join('');
   $('chip').innerHTML = [['semua', 'Semua'], ...Object.entries(KATEGORI).map(([id, k]) => [id, k[2]])]
-    .map(([id, nama]) => `<button data-kategori="${id}" class="px-2.5 py-1 rounded-xl ${id === kategori ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600'}">${nama}</button>`).join('');
+    .map(([id, nama]) => `<button data-kategori="${id}" class="py-2 border-b-2 ${id === kategori ? 'border-red-600 text-red-600' : 'border-transparent text-slate-500'}">${nama}</button>`).join('');
   $('judul').textContent = kategori === 'semua' ? '📦 Semua Produk Tersedia' : `${KATEGORI[kategori][0]} ${KATEGORI[kategori][1]}`;
   gambarProduk();
   simpan();
@@ -321,7 +313,7 @@ document.addEventListener('click', (e) => {
   if (d.kurang) return ubahQty(Number(d.kurang), -1);
   if (d.iklan) { const id = Number(d.iklan); return (keranjang.has(id) ? Promise.resolve() : ubahQty(id, 1)).then(bukaModal); }
   if (d.slide) return keSlide(Number(d.slide));
-  if (d.kategori) { kategori = d.kategori; gambar(); return $('katalog').scrollIntoView({ behavior: 'smooth' }); }
+  if (d.kategori) { kategori = d.kategori; return gambar(); }
   if ('buka' in d) return bukaModal();
   if ('tutup' in d) return tutupModal();
   if ('ubah' in d) return lepasPesanan().then((ok) => ok && gambarModal());
