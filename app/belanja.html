@@ -90,10 +90,10 @@ const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let produk = [], setelan = { wa: '', info_bayar: '' }, iklan = [], kategori = 'semua', ref = crypto.randomUUID(), pesanan = null;
 const keranjang = new Map(); // id -> qty
-const isian = { nama: '', alamat: '', metode: 'di tempat' };
+const isian = { nama: '', alamat: '', metode: 'transfer' }; // QRIS jadi pilihan utama
 
 // Belanjaan dan pesanan yang belum dikirim disimpan di HP, jadi tidak hilang saat kembali atau dimuat ulang
-const KUNCI = 'zokent-belanja';
+const KUNCI = 'zokent-belanja-2'; // versi 2: abaikan pilihan bayar lama yang otomatis COD
 function simpan() {
   try { localStorage.setItem(KUNCI, JSON.stringify({ keranjang: [...keranjang], isian, pesanan })); }
   catch (e) { console.warn(e); }
@@ -221,8 +221,8 @@ function gambarModal() {
     <form id="fPesan" class="space-y-2 text-[11px] font-bold">
       <label class="block">Nama Pembeli<input id="nama" maxlength="60" required class="${kotak}" value="${esc(lama.nama)}"></label>
       <label class="block">Alamat Pengiriman / Catatan<input id="alamat" maxlength="200" required placeholder="Contoh: RT 02/01 Jogosimo" class="${kotak}" value="${esc(lama.alamat)}"></label>
-      <label class="block">Metode Pembayaran<select id="metode" class="${kotak}"><option value="di tempat">COD (bayar di tempat)</option><option value="transfer" ${lama.metode === 'transfer' ? 'selected' : ''}>QRIS / Transfer</option></select></label>
-      <div id="kotakQris" ${lama.metode === 'transfer' ? '' : 'hidden'}>${gambarQris(total())}
+      <label class="block">Metode Pembayaran<select id="metode" class="${kotak}"><option value="transfer">QRIS / Transfer</option><option value="di tempat" ${lama.metode === 'di tempat' ? 'selected' : ''}>COD (bayar di tempat)</option></select></label>
+      <div id="kotakQris" ${lama.metode === 'di tempat' ? 'hidden' : ''}>${gambarQris(total())}
         <p class="text-center text-slate-500 font-normal my-2">Tekan <b>Buat Pesanan</b> dulu untuk memastikan stok, lalu bayar.</p></div>
       <button class="w-full bg-emerald-600 text-white text-sm py-3 rounded-xl">Buat Pesanan</button></form>${kembali}`;
 }
