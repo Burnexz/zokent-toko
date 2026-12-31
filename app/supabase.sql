@@ -248,7 +248,7 @@ begin
     -- pembatas pesanan iseng
     if v_hp <> '' and (select count(*) from toko_pesanan where hp = v_hp and status = 'baru') >= 3 then
       raise exception 'Masih ada 3 pesanan yang belum diproses. Hubungi toko.'; end if;
-    if (select count(*) from toko_pesanan where status = 'baru' and dibuat_pada > now() - interval '1 hour') >= 50 then
+    if (select count(*) from toko_pesanan where dibuat_pada > now() - interval '1 hour') >= 60 then
       raise exception 'Toko sedang ramai, coba lagi nanti'; end if;
     insert into toko_pesanan(ref,nama,hp,alamat,metode)
     values (p_ref, trim(p_nama), v_hp, trim(coalesce(p_alamat,'')), p_metode) returning * into o;

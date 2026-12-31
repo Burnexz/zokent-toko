@@ -90,6 +90,23 @@ const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let produk = [], setelan = { wa: '', info_bayar: '' }, iklan = [], kategori = 'semua', ref = crypto.randomUUID(), pesanan = null;
 const keranjang = new Map(); // id -> qty
+const isian = { nama: '', alamat: '', metode: 'di tempat' };
+
+// Belanjaan dan pesanan yang belum dikirim disimpan di HP, jadi tidak hilang saat kembali atau dimuat ulang
+const KUNCI = 'zokent-belanja';
+function simpan() {
+  try { localStorage.setItem(KUNCI, JSON.stringify({ keranjang: [...keranjang], isian, pesanan })); }
+  catch (e) { console.warn(e); }
+}
+function pulihkan() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KUNCI) || 'null');
+    if (!s) return;
+    s.keranjang.forEach(([id, q]) => keranjang.set(id, q));
+    Object.assign(isian, s.isian);
+    if (s.pesanan && Date.now() - s.pesanan.waktu < 86400000) pesanan = s.pesanan;
+  } catch (e) { console.warn(e); }
+}
 
 let tunda;
 function pesan(teks) {
@@ -168,6 +185,7 @@ function gambar() {
     .map(([id, nama]) => `<button data-kategori="${id}" class="px-2.5 py-1 rounded-xl ${id === kategori ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600'}">${nama}</button>`).join('');
   $('judul').textContent = kategori === 'semua' ? '📦 Semua Produk Tersedia' : `${KATEGORI[kategori][0]} ${KATEGORI[kategori][1]}`;
   gambarProduk();
+  simpan();
 }
 
 // QRIS toko. Pelanggan yang memakai HP yang sama bisa menyimpan gambarnya lalu memilihnya di aplikasi bayar.
@@ -180,15 +198,22 @@ const gambarQris = (jumlah) => `<div class="text-center my-3">
 const kotak = 'w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm';
 function gambarModal() {
   const kepala = (judul) => `<div class="flex justify-between items-center border-b pb-3 mb-3"><h3 class="font-bold">${judul}</h3><button data-tutup aria-label="Tutup" class="text-slate-500 text-lg">✕</button></div>`;
+  const kembali = '<button data-tutup class="w-full mt-2 border border-slate-200 text-slate-600 font-bold text-sm py-3 rounded-xl">← Kembali belanja</button>';
   if (pesanan) {
     const qris = pesanan.metode === 'transfer';
-    $('isiModal').innerHTML = kepala(`Pesanan No. ${pesanan.nomor}`) + `<p class="text-center text-2xl font-extrabold text-red-600">${rp(pesanan.total)}</p>
-      ${qris ? `${gambarQris(pesanan.total)}<p class="text-center text-xs text-slate-500 my-2">Setelah bayar, kirim pesanan dan lampirkan bukti bayar di WhatsApp.</p>` : '<p class="text-center text-sm my-3">Bayar saat barang diterima.</p>'}
-      <button data-wa class="w-full bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl">💬 ${qris ? 'Sudah bayar, kirim ke WhatsApp' : 'Kirim ke WhatsApp'}</button>`;
+    const belumBukti = qris && !pesanan.bukti;
+    const bayar = !qris ? '<p class="text-center text-sm my-3">Bayar saat barang diterima.</p>'
+      : gambarQris(pesanan.total) + (pesanan.bukti
+        ? '<p class="text-center text-sm font-bold text-emerald-700 bg-emerald-50 rounded-xl p-3 mb-3">✅ Bukti transfer sudah terkirim</p>'
+        : `<label class="block text-xs font-bold border-2 border-dashed border-red-300 bg-red-50 rounded-xl p-3 mb-3">Unggah bukti transfer (foto / screenshot)
+            <input id="bukti" type="file" accept="image/*" class="block w-full mt-2 text-xs font-normal"></label>`);
+    $('isiModal').innerHTML = kepala(`Pesanan No. ${pesanan.nomor}`) + `<p class="text-center text-2xl font-extrabold text-red-600">${rp(pesanan.total)}</p>${bayar}
+      <button data-wa ${belumBukti ? 'disabled' : ''} class="w-full text-white font-bold text-sm py-3 rounded-xl ${belumBukti ? 'bg-slate-300' : 'bg-emerald-600'}">${belumBukti ? 'Unggah bukti dulu untuk kirim ke WhatsApp' : '💬 Kirim ke WhatsApp'}</button>
+      ${kembali}${pesanan.bukti ? '' : '<button data-ubah class="w-full mt-2 text-red-600 font-bold text-xs py-2">Ubah belanjaan</button>'}`;
     return;
   }
   if (!keranjang.size) { $('isiModal').innerHTML = kepala('🛒 Keranjang Belanja Anda') + '<p class="text-center text-sm text-slate-400 py-6">Keranjang masih kosong.</p>'; return; }
-  const lama = { nama: $('nama')?.value || '', alamat: $('alamat')?.value || '', metode: $('metode')?.value || 'di tempat' };
+  const lama = isian;
   $('isiModal').innerHTML = kepala('🛒 Keranjang Belanja Anda') + isi().map((i) => `<div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl mb-2 text-xs">
       <div class="flex-1 min-w-0"><b>${esc(i.nama)}</b><br>${rp(i.harga)} x ${i.qty}</div>
       <button data-kurang="${i.id}" class="w-8 h-8 bg-white border rounded-lg">−</button><b>${i.qty}</b><button data-tambah="${i.id}" class="w-8 h-8 bg-white border rounded-lg">+</button></div>`).join('') +
@@ -199,7 +224,7 @@ function gambarModal() {
       <label class="block">Metode Pembayaran<select id="metode" class="${kotak}"><option value="di tempat">COD (bayar di tempat)</option><option value="transfer" ${lama.metode === 'transfer' ? 'selected' : ''}>QRIS / Transfer</option></select></label>
       <div id="kotakQris" ${lama.metode === 'transfer' ? '' : 'hidden'}>${gambarQris(total())}
         <p class="text-center text-slate-500 font-normal my-2">Tekan <b>Buat Pesanan</b> dulu untuk memastikan stok, lalu bayar.</p></div>
-      <button class="w-full bg-emerald-600 text-white text-sm py-3 rounded-xl">Buat Pesanan</button></form>`;
+      <button class="w-full bg-emerald-600 text-white text-sm py-3 rounded-xl">Buat Pesanan</button></form>${kembali}`;
 }
 
 async function buatPesanan(btn) {
@@ -210,21 +235,75 @@ async function buatPesanan(btn) {
       p_ref: ref, p_nama: data.nama, p_hp: '', p_alamat: data.alamat, p_metode: data.metode,
       p_items: isi().map((i) => ({ id: i.id, qty: i.qty })),
     }));
-    pesanan = { ...data, ...hasil };
-    keranjang.clear(); ref = crypto.randomUUID();
+    pesanan = { ...data, ...hasil, ref, waktu: Date.now(), bukti: false }; // keranjang tetap sampai terkirim
     gambar(); gambarModal();
   } catch (e) { galat(e); btn.disabled = false; }
 }
+
+// Perkecil foto bukti agar hemat kuota, lalu simpan ke tempat privat
+async function kirimBukti(input) {
+  const berkas = input.files[0];
+  if (!berkas || !pesanan) return;
+  input.disabled = true;
+  try {
+    const gbr = await createImageBitmap(berkas).catch(() => { throw new Error('File harus berupa gambar'); });
+    const skala = Math.min(1, 1400 / Math.max(gbr.width, gbr.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(gbr.width * skala), height: Math.round(gbr.height * skala) });
+    c.getContext('2d').drawImage(gbr, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
+    const { error } = await db.storage.from('bukti-bayar').upload(`${pesanan.ref}.jpg`, blob, { contentType: 'image/jpeg' });
+    if (error && !/exist|duplicate/i.test(error.message)) {
+      throw /security|policy/i.test(error.message) ? new Error('Pesanan ini sudah tidak aktif. Ketuk "Ubah belanjaan" lalu pesan lagi.') : error;
+    }
+    await ambil(db.rpc('toko_bukti', { p_ref: pesanan.ref }));
+    pesanan.bukti = true;
+    simpan(); gambarModal();
+    pesan('Bukti terkirim. Lanjut kirim ke WhatsApp.');
+  } catch (e) { galat(e); input.disabled = false; input.value = ''; }
+}
+
+// Batalkan pesanan yang belum dibayar supaya belanjaan bisa diubah
+async function lepasPesanan() {
+  try {
+    await ambil(db.rpc('toko_batal_sendiri', { p_ref: pesanan.ref }));
+    pesanan = null; ref = crypto.randomUUID();
+    simpan();
+    return true;
+  } catch (e) { galat(e); return false; }
+}
+
+function bukaModal() {
+  if ($('modal').classList.contains('hidden')) history.pushState({ modal: true }, '');
+  $('modal').classList.remove('hidden');
+  gambarModal();
+}
+function tutupModal() {
+  if (history.state?.modal) return history.back(); // tombol kembali HP juga menutup keranjang
+  $('modal').classList.add('hidden');
+}
+addEventListener('popstate', () => $('modal').classList.add('hidden'));
 
 function keWA() {
   const p = pesanan;
   const teks = ['Halo *SRC Zokent*, saya mau pesan:', `No. ${p.nomor}`, `Nama: ${p.nama}`, `Alamat/Catatan: ${p.alamat}`, '',
     ...p.items.map((i) => `${i.qty} x ${i.nama} = ${rp(i.qty * i.harga)}`), '', `*Total: ${rp(p.total)}*`,
-    p.metode === 'transfer' ? 'Sudah saya bayar via QRIS/transfer, bukti saya lampirkan.' : 'Bayar di tempat (COD).'].join('\n');
+    p.metode === 'transfer' ? 'Sudah saya bayar via QRIS/transfer, bukti sudah saya unggah di aplikasi.' : 'Bayar di tempat (COD).'].join('\n');
+  keranjang.clear(); pesanan = null; ref = crypto.randomUUID();
+  history.replaceState(null, ''); $('modal').classList.add('hidden');
+  gambar();
   location.href = `https://wa.me/${setelan.wa}?text=${encodeURIComponent(teks)}`;
 }
 
-function ubahQty(id, d) {
+let melepas = false;
+async function ubahQty(id, d) {
+  if (pesanan) {
+    if (pesanan.bukti) return pesan(`Kirim dulu pesanan No. ${pesanan.nomor} ke WhatsApp`);
+    if (melepas) return;
+    melepas = true;
+    const berhasil = await lepasPesanan();
+    melepas = false;
+    if (!berhasil) return;
+  }
   const p = produk.find((x) => x.id === id), q = (keranjang.get(id) || 0) + d;
   if (!p) return;
   if (q > p.stok) return pesan(`Stok tinggal ${p.stok}`);
@@ -240,16 +319,21 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if (d.tambah) return ubahQty(Number(d.tambah), 1);
   if (d.kurang) return ubahQty(Number(d.kurang), -1);
-  if (d.iklan) { const id = Number(d.iklan); if (!keranjang.has(id)) ubahQty(id, 1); $('modal').classList.remove('hidden'); return gambarModal(); }
+  if (d.iklan) { const id = Number(d.iklan); return (keranjang.has(id) ? Promise.resolve() : ubahQty(id, 1)).then(bukaModal); }
   if (d.slide) return keSlide(Number(d.slide));
   if (d.kategori) { kategori = d.kategori; gambar(); return $('katalog').scrollIntoView({ behavior: 'smooth' }); }
-  if ('buka' in d) { $('modal').classList.remove('hidden'); return gambarModal(); }
-  if ('tutup' in d) { $('modal').classList.add('hidden'); pesanan = null; return; }
+  if ('buka' in d) return bukaModal();
+  if ('tutup' in d) return tutupModal();
+  if ('ubah' in d) return lepasPesanan().then((ok) => ok && gambarModal());
   if ('wa' in d) keWA();
 });
 document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'fPesan') buatPesanan(e.target.querySelector('button')); });
 $('cari').addEventListener('input', gambarProduk);
-document.addEventListener('change', (e) => { if (e.target.id === 'metode') $('kotakQris').hidden = e.target.value !== 'transfer'; });
+document.addEventListener('input', (e) => { if (e.target.id in isian) { isian[e.target.id] = e.target.value; simpan(); } });
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'metode') { isian.metode = e.target.value; simpan(); $('kotakQris').hidden = e.target.value !== 'transfer'; }
+  if (e.target.id === 'bukti') kirimBukti(e.target);
+});
 $('slide').addEventListener('scroll', tandaiSlide);
 setInterval(() => {
   const n = $('slide').children.length;
@@ -258,6 +342,7 @@ setInterval(() => {
 
 async function mulai() {
   try {
+    pulihkan();
     await muat();
     $('waAtas').href = `https://wa.me/${setelan.wa}?text=${encodeURIComponent('Halo SRC Zokent, saya mau pesan antar kebutuhan toko')}`;
     gambarSlide();

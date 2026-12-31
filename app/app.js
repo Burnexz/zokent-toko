@@ -90,6 +90,9 @@ const HALAMAN = {
       <h2>No. ${o.id} · ${esc(o.nama)}</h2><small>${o.hp ? esc(o.hp) + ' · ' : ''}${esc(o.metode)}<br>${esc(o.alamat || 'Ambil di toko')}</small>
       ${o.toko_item.map((i) => `<div class="baris"><span class="isi">${i.qty} × ${esc(i.nama)}</span><span>${rp(i.qty * i.harga)}</span></div>`).join('')}
       <div class="baris"><b class="isi">Total</b><b>${rp(o.total)}</b></div>
+      ${o.metode !== 'transfer' ? '' : o.bukti
+        ? `<button data-bukti="${esc(o.ref)}">🧾 Lihat bukti transfer</button><div id="bukti-${esc(o.ref)}"></div>`
+        : '<b style="color:var(--pri)">⚠️ Belum ada bukti transfer</b>'}
       <div class="dua"><button data-batal="${o.id}">Batalkan</button><button class="pri" data-lunas="${o.id}">Sudah dibayar</button></div></div>`).join('')
       || '<div class="kartu"><small>Belum ada pesanan baru.</small></div>');
   },
@@ -124,6 +127,14 @@ const HALAMAN = {
       <button class="pri">Simpan</button></form>${formIklan()}`;
   },
 };
+
+// Bukti transfer disimpan privat; tautannya hanya berlaku 5 menit
+async function lihatBukti(ref) {
+  try {
+    const { signedUrl } = await ambil(db.storage.from('bukti-bayar').createSignedUrl(`${ref}.jpg`, 300));
+    $(`bukti-${ref}`).innerHTML = `<img src="${esc(signedUrl)}" alt="Bukti transfer" style="width:100%;border-radius:10px">`;
+  } catch (e) { galat(e); }
+}
 
 // Iklan promo yang tampil sebagai slide di toko online
 function statusIklan(i) {
@@ -374,6 +385,7 @@ document.addEventListener('click', async (e) => {
   if (d.tambah) return tambah(d.tambah, 1);
   if (d.kurang) return tambah(d.kurang, -1);
   if (d.ubah) { isiBarang(d.ubah); $('qty').value = 0; return scrollTo(0, 0); }
+  if (d.bukti) return lihatBukti(d.bukti);
   if (d.lunas) return proses(Number(d.lunas), true);
   if (d.batal) return proses(Number(d.batal), false);
   if (d.iklanUbah) { iklanUbah = Number(d.iklanUbah); gambar(); return $('fIklan').scrollIntoView({ behavior: 'smooth' }); }
