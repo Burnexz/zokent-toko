@@ -170,36 +170,44 @@ function gambar() {
   gambarProduk();
 }
 
+// QRIS toko. Pelanggan yang memakai HP yang sama bisa menyimpan gambarnya lalu memilihnya di aplikasi bayar.
+const gambarQris = (jumlah) => `<div class="text-center my-3">
+  <img src="./qris.jpg" alt="QRIS SRC Zokent" class="w-64 max-w-full mx-auto rounded-lg border">
+  <p class="text-sm font-extrabold mt-2">Bayar ${rp(jumlah)}</p>
+  <p class="text-xs font-normal">${esc(setelan.info_bayar)}</p>
+  <a href="./qris.jpg" download="QRIS SRC Zokent.jpg" class="inline-block mt-2 border border-red-200 bg-red-50 text-red-600 font-bold text-xs px-4 py-2 rounded-xl">⬇️ Simpan gambar QR</a></div>`;
+
 const kotak = 'w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm';
 function gambarModal() {
   const kepala = (judul) => `<div class="flex justify-between items-center border-b pb-3 mb-3"><h3 class="font-bold">${judul}</h3><button data-tutup aria-label="Tutup" class="text-slate-500 text-lg">✕</button></div>`;
   if (pesanan) {
     const qris = pesanan.metode === 'transfer';
     $('isiModal').innerHTML = kepala(`Pesanan No. ${pesanan.nomor}`) + `<p class="text-center text-2xl font-extrabold text-red-600">${rp(pesanan.total)}</p>
-      ${qris ? `<img src="./qris.jpg" alt="QRIS SRC Zokent" class="w-56 mx-auto my-3 rounded-lg border"><p class="text-center text-xs">${esc(setelan.info_bayar)}</p><p class="text-center text-xs text-slate-500 my-2">Setelah bayar, kirim pesanan dan lampirkan bukti bayar di WhatsApp.</p>` : '<p class="text-center text-sm my-3">Bayar saat barang diterima.</p>'}
+      ${qris ? `${gambarQris(pesanan.total)}<p class="text-center text-xs text-slate-500 my-2">Setelah bayar, kirim pesanan dan lampirkan bukti bayar di WhatsApp.</p>` : '<p class="text-center text-sm my-3">Bayar saat barang diterima.</p>'}
       <button data-wa class="w-full bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl">💬 ${qris ? 'Sudah bayar, kirim ke WhatsApp' : 'Kirim ke WhatsApp'}</button>`;
     return;
   }
   if (!keranjang.size) { $('isiModal').innerHTML = kepala('🛒 Keranjang Belanja Anda') + '<p class="text-center text-sm text-slate-400 py-6">Keranjang masih kosong.</p>'; return; }
-  const lama = { nama: $('nama')?.value || '', hp: $('hp')?.value || '', alamat: $('alamat')?.value || '', metode: $('metode')?.value || 'di tempat' };
+  const lama = { nama: $('nama')?.value || '', alamat: $('alamat')?.value || '', metode: $('metode')?.value || 'di tempat' };
   $('isiModal').innerHTML = kepala('🛒 Keranjang Belanja Anda') + isi().map((i) => `<div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl mb-2 text-xs">
       <div class="flex-1 min-w-0"><b>${esc(i.nama)}</b><br>${rp(i.harga)} x ${i.qty}</div>
       <button data-kurang="${i.id}" class="w-8 h-8 bg-white border rounded-lg">−</button><b>${i.qty}</b><button data-tambah="${i.id}" class="w-8 h-8 bg-white border rounded-lg">+</button></div>`).join('') +
     `<div class="flex justify-between font-extrabold text-sm border-t pt-3 my-3"><span>Total Belanja:</span><span class="text-red-600">${rp(total())}</span></div>
     <form id="fPesan" class="space-y-2 text-[11px] font-bold">
       <label class="block">Nama Pembeli<input id="nama" maxlength="60" required class="${kotak}" value="${esc(lama.nama)}"></label>
-      <label class="block">Nomor HP / WA<input id="hp" type="tel" required class="${kotak}" value="${esc(lama.hp)}"></label>
       <label class="block">Alamat Pengiriman / Catatan<input id="alamat" maxlength="200" required placeholder="Contoh: RT 02/01 Jogosimo" class="${kotak}" value="${esc(lama.alamat)}"></label>
       <label class="block">Metode Pembayaran<select id="metode" class="${kotak}"><option value="di tempat">COD (bayar di tempat)</option><option value="transfer" ${lama.metode === 'transfer' ? 'selected' : ''}>QRIS / Transfer</option></select></label>
+      <div id="kotakQris" ${lama.metode === 'transfer' ? '' : 'hidden'}>${gambarQris(total())}
+        <p class="text-center text-slate-500 font-normal my-2">Tekan <b>Buat Pesanan</b> dulu untuk memastikan stok, lalu bayar.</p></div>
       <button class="w-full bg-emerald-600 text-white text-sm py-3 rounded-xl">Buat Pesanan</button></form>`;
 }
 
 async function buatPesanan(btn) {
   btn.disabled = true;
   try {
-    const data = { nama: $('nama').value.trim(), hp: $('hp').value.trim(), alamat: $('alamat').value.trim(), metode: $('metode').value };
+    const data = { nama: $('nama').value.trim(), alamat: $('alamat').value.trim(), metode: $('metode').value };
     const hasil = await ambil(db.rpc('toko_pesan', {
-      p_ref: ref, p_nama: data.nama, p_hp: data.hp, p_alamat: data.alamat, p_metode: data.metode,
+      p_ref: ref, p_nama: data.nama, p_hp: '', p_alamat: data.alamat, p_metode: data.metode,
       p_items: isi().map((i) => ({ id: i.id, qty: i.qty })),
     }));
     pesanan = { ...data, ...hasil };
@@ -210,7 +218,7 @@ async function buatPesanan(btn) {
 
 function keWA() {
   const p = pesanan;
-  const teks = ['Halo *SRC Zokent*, saya mau pesan:', `No. ${p.nomor}`, `Nama: ${p.nama}`, `HP: ${p.hp}`, `Alamat/Catatan: ${p.alamat}`, '',
+  const teks = ['Halo *SRC Zokent*, saya mau pesan:', `No. ${p.nomor}`, `Nama: ${p.nama}`, `Alamat/Catatan: ${p.alamat}`, '',
     ...p.items.map((i) => `${i.qty} x ${i.nama} = ${rp(i.qty * i.harga)}`), '', `*Total: ${rp(p.total)}*`,
     p.metode === 'transfer' ? 'Sudah saya bayar via QRIS/transfer, bukti saya lampirkan.' : 'Bayar di tempat (COD).'].join('\n');
   location.href = `https://wa.me/${setelan.wa}?text=${encodeURIComponent(teks)}`;
@@ -241,6 +249,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'fPesan') buatPesanan(e.target.querySelector('button')); });
 $('cari').addEventListener('input', gambarProduk);
+document.addEventListener('change', (e) => { if (e.target.id === 'metode') $('kotakQris').hidden = e.target.value !== 'transfer'; });
 $('slide').addEventListener('scroll', tandaiSlide);
 setInterval(() => {
   const n = $('slide').children.length;

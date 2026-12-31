@@ -240,13 +240,13 @@ begin
   select * into o from toko_pesanan where ref = p_ref;
   if o.id is null then
     if length(trim(coalesce(p_nama,''))) not between 1 and 60 then raise exception 'Isi nama'; end if;
-    if length(v_hp) not between 9 and 15 then raise exception 'Nomor HP tidak valid'; end if;
+    if v_hp <> '' and length(v_hp) not between 9 and 15 then raise exception 'Nomor HP tidak valid'; end if;
     if length(coalesce(p_alamat,'')) > 200 then raise exception 'Alamat terlalu panjang'; end if;
     if p_metode is null or p_metode not in ('transfer','di tempat') then raise exception 'Pilih cara bayar'; end if;
     if p_items is null or jsonb_array_length(p_items) not between 1 and 30 then
       raise exception 'Keranjang kosong atau lebih dari 30 jenis'; end if;
     -- pembatas pesanan iseng
-    if (select count(*) from toko_pesanan where hp = v_hp and status = 'baru') >= 3 then
+    if v_hp <> '' and (select count(*) from toko_pesanan where hp = v_hp and status = 'baru') >= 3 then
       raise exception 'Masih ada 3 pesanan yang belum diproses. Hubungi toko.'; end if;
     if (select count(*) from toko_pesanan where status = 'baru' and dibuat_pada > now() - interval '1 hour') >= 50 then
       raise exception 'Toko sedang ramai, coba lagi nanti'; end if;

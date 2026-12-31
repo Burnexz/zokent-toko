@@ -87,7 +87,7 @@ const HALAMAN = {
   },
   pesanan() {
     return `<button data-aksi="segar">↻ Muat ulang</button>` + (data.pesanan.map((o) => `<div class="kartu daftar">
-      <h2>No. ${o.id} · ${esc(o.nama)}</h2><small>${esc(o.hp)} · ${esc(o.metode)}<br>${esc(o.alamat || 'Ambil di toko')}</small>
+      <h2>No. ${o.id} · ${esc(o.nama)}</h2><small>${o.hp ? esc(o.hp) + ' · ' : ''}${esc(o.metode)}<br>${esc(o.alamat || 'Ambil di toko')}</small>
       ${o.toko_item.map((i) => `<div class="baris"><span class="isi">${i.qty} × ${esc(i.nama)}</span><span>${rp(i.qty * i.harga)}</span></div>`).join('')}
       <div class="baris"><b class="isi">Total</b><b>${rp(o.total)}</b></div>
       <div class="dua"><button data-batal="${o.id}">Batalkan</button><button class="pri" data-lunas="${o.id}">Sudah dibayar</button></div></div>`).join('')
