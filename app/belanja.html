@@ -71,13 +71,22 @@
 <script type="module">
 import { db } from '../pos/js/supabase-client.js';
 
+// [ikon, judul, tulisan tab]. Rokok sengaja tidak ada: tidak dijual online
 const KATEGORI = {
-  sembako: ['🌾', 'Sembako & Beras', 'Sembako', 'Beras, minyak, telur, gula & tepung.'],
-  minuman: ['🥤', 'Minuman Segar', 'Minuman', 'Air mineral, kopi, teh & susu kemasan.'],
-  bumbu: ['🧂', 'Bumbu & Masak', 'Bumbu', 'Kecap, saus, garam & mi instan.'],
-  'mandi-cuci': ['🧼', 'Mandi & Cuci', 'Mandi/Cuci', 'Deterjen, sabun, shampoo & pasta gigi.'],
-  snack: ['🍿', 'Snack & Jajanan', 'Snack', 'Biskuit, keripik & makanan ringan.'],
-  pulsa: ['💳', 'Pulsa & PLN', 'Pulsa', 'Isi pulsa, kuota & token listrik.'],
+  'sembako': ['🌾', 'Sembako & Beras', 'Sembako'],
+  'makanan': ['🍜', 'Makanan & Mi Instan', 'Makanan'],
+  'minuman': ['🥤', 'Minuman', 'Minuman'],
+  'bumbu': ['🧂', 'Bumbu Dapur', 'Bumbu'],
+  'snack': ['🍿', 'Snack & Jajanan', 'Snack'],
+  'beku': ['🍦', 'Es Krim & Makanan Beku', 'Es & Beku'],
+  'mandi-cuci': ['🧼', 'Mandi & Cuci', 'Mandi/Cuci'],
+  'ibu-bayi': ['🍼', 'Kebutuhan Ibu & Bayi', 'Ibu & Bayi'],
+  'kesehatan': ['💊', 'Obat & Kesehatan', 'Kesehatan'],
+  'rumah-tangga': ['🏠', 'Perlengkapan Rumah', 'Rumah Tangga'],
+  'gas-galon': ['🛢️', 'Gas & Galon', 'Gas/Galon'],
+  'atk': ['✏️', 'Alat Tulis', 'Alat Tulis'],
+  'pulsa': ['💳', 'Pulsa & PLN', 'Pulsa'],
+  'lainnya': ['🛒', 'Lainnya', 'Lainnya'],
 };
 const PROMO_AWAL = ['Pesan dari rumah | Pilih produk, bayar, lalu kirim pesanan lewat WhatsApp', 'Bisa QRIS atau tunai | Bayar sesuai yang paling mudah', 'Layanan pesan-antar | Area Jogosimo dan sekitarnya'];
 
@@ -174,7 +183,7 @@ function gambar() {
   $('jumlahAtas').textContent = jumlah;
   $('jumlahBawah').textContent = `${jumlah} Barang`;
   $('totalBawah').textContent = rp(total());
-  $('chip').innerHTML = [['semua', 'Semua'], ...Object.entries(KATEGORI).map(([id, k]) => [id, k[2]])]
+  $('chip').innerHTML = [['semua', 'Semua'], ...Object.entries(KATEGORI).filter(([id]) => produk.some((p) => p.kategori === id)).map(([id, k]) => [id, k[2]])]
     .map(([id, nama]) => `<button data-kategori="${id}" class="py-2 border-b-2 ${id === kategori ? 'border-red-600 text-red-600' : 'border-transparent text-slate-500'}">${nama}</button>`).join('');
   $('judul').textContent = kategori === 'semua' ? '📦 Semua Produk Tersedia' : `${KATEGORI[kategori][0]} ${KATEGORI[kategori][1]}`;
   gambarProduk();

@@ -7,6 +7,24 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let data = { barang: {}, trx: [], pesanan: [], setelan: { wa: '', info_bayar: '' }, iklan: [] };
 let iklanUbah = null;
 let peran = null, tab = 'beranda', struk = '', kamera = null, sibuk = false;
+const KATEGORI = [
+  ['sembako', 'Sembako & Beras'],
+  ['makanan', 'Makanan & Mi Instan'],
+  ['minuman', 'Minuman'],
+  ['bumbu', 'Bumbu Dapur'],
+  ['snack', 'Snack & Jajanan'],
+  ['beku', 'Es Krim & Makanan Beku'],
+  ['mandi-cuci', 'Mandi & Cuci'],
+  ['ibu-bayi', 'Kebutuhan Ibu & Bayi'],
+  ['kesehatan', 'Obat & Kesehatan'],
+  ['rumah-tangga', 'Perlengkapan Rumah'],
+  ['gas-galon', 'Gas & Galon'],
+  ['atk', 'Alat Tulis'],
+  ['rokok', 'Rokok (hanya di kasir)'],
+  ['pulsa', 'Pulsa & PLN'],
+  ['lainnya', 'Lainnya'],
+];
+
 let refJual = crypto.randomUUID(), refMasuk = crypto.randomUUID();
 const keranjang = new Map();
 const pemilik = () => peran === 'admin';
@@ -106,9 +124,10 @@ const HALAMAN = {
         <div class="dua"><label>Harga beli<input id="beli" type="number" inputmode="numeric" min="0" required></label>
         <label>Harga jual<input id="jual" type="number" inputmode="numeric" min="1" required></label></div>
         <label>Jumlah masuk (minus = koreksi, 0 = ubah data saja)<input id="qty" type="number" step="1" value="1" required></label>
-        <label>Kategori<select id="kategori">${[['sembako','Sembako & Beras'],['minuman','Minuman'],['bumbu','Bumbu & Masak'],['mandi-cuci','Mandi & Cuci'],['snack','Snack'],['pulsa','Pulsa & PLN']].map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+        <label>Kategori<select id="kategori">${KATEGORI.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+        <small id="catatanRokok" hidden>Rokok hanya dijual di kasir (usia 21+), tidak ditampilkan di toko online.</small>
         <div id="lihatFoto" hidden style="text-align:center"><img alt="Gambar produk" style="max-height:140px;border-radius:10px"></div>
-        <label>Foto produk (kosongkan kalau gambar sudah muncul)<input id="foto" type="file" accept="image/*"></label>
+        <label>Foto produk (kamera atau galeri; kosongkan kalau gambar sudah muncul)<input id="foto" type="file" accept="image/*"></label>
         <label style="display:flex;gap:8px"><input id="tampil" type="checkbox" checked style="width:auto">Tampilkan di toko online</label>
         <button class="pri besar">Simpan</button>
       </form>
@@ -147,7 +166,7 @@ function statusIklan(i) {
 }
 function formIklan() {
   const i = data.iklan.find((x) => x.id === iklanUbah) || { judul: '', ket: '', aktif: true };
-  const barang = Object.values(data.barang).sort((a, b) => a.nama.localeCompare(b.nama));
+  const barang = Object.values(data.barang).filter((b) => b.kategori !== 'rokok').sort((a, b) => a.nama.localeCompare(b.nama));
   return `<form id="fIklan" class="kartu"><h2>${i.id ? 'Ubah iklan' : 'Pasang iklan promo'}</h2>
       <label>Judul<input id="iklanJudul" maxlength="60" required placeholder="Contoh: Aqua dingin, segar!" value="${esc(i.judul)}"></label>
       <label>Keterangan<input id="iklanKet" maxlength="120" placeholder="Contoh: Promo sampai hari Minggu" value="${esc(i.ket)}"></label>
@@ -237,9 +256,37 @@ function tampilkanFoto(url) {
   if (url) kotak.firstElementChild.src = url;
 }
 
+// Makanan/minuman, sabun/kosmetik, lalu barang lain; berhenti begitu gambarnya ketemu
 async function cariProduk(kode) {
-  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kode)}.json?fields=product_name,brands,image_front_url,image_url`, { signal: AbortSignal.timeout(8000) });
-  return r.ok ? (await r.json()).product : null;
+  let hasil = null;
+  for (const situs of ['openfoodfacts', 'openbeautyfacts', 'openproductsfacts']) {
+    try {
+      const r = await fetch(`https://world.${situs}.org/api/v2/product/${encodeURIComponent(kode)}.json?fields=product_name,brands,image_front_url,image_url`, { signal: AbortSignal.timeout(6000) });
+      const p = r.ok ? (await r.json()).product : null;
+      if (p?.image_front_url || p?.image_url) return p;
+      hasil ||= p;
+    } catch (e) { console.warn(situs, e); }
+  }
+  return hasil;
+}
+
+function aturRokok() {
+  const rokok = $('kategori').value === 'rokok';
+  $('catatanRokok').hidden = !rokok;
+  $('tampil').disabled = rokok;
+  if (rokok) $('tampil').checked = false;
+}
+
+// Barcode yang diketik langsung di formulir juga dicarikan gambarnya, tanpa mengosongkan isian
+async function cariGambar(kode) {
+  if (!kode || $('foto').files.length || data.barang[kode]?.foto_url) return;
+  $('info').textContent = 'Mencari gambar…';
+  const p = await cariProduk(kode);
+  if ($('barcode')?.value.trim() !== kode) return;
+  const url = p?.image_front_url || p?.image_url || null;
+  fotoOtomatis = url; tampilkanFoto(url);
+  if (p?.product_name && !$('nama').value) $('nama').value = [p.brands, p.product_name].filter(Boolean).join(' ');
+  $('info').textContent = url ? 'Gambar ditemukan' : 'Gambar tidak ditemukan, foto sendiri di bawah';
 }
 
 async function isiBarang(kode) {
@@ -251,6 +298,7 @@ async function isiBarang(kode) {
   const b = data.barang[kode];
   if (b) {
     $('nama').value = b.nama; $('beli').value = b.beli; $('jual').value = b.jual; $('tampil').checked = b.tampil; $('kategori').value = b.kategori;
+    aturRokok();
     $('info').textContent = `Sudah terdaftar, stok ${b.stok}`;
     tampilkanFoto(b.foto_url);
     if (b.foto_url) return;
@@ -435,6 +483,8 @@ document.addEventListener('submit', async (e) => {
 });
 // Foto yang dipilih sendiri langsung dipratinjau
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'kategori') aturRokok();
+  if (e.target.id === 'barcode') cariGambar(e.target.value.trim()).catch(galat);
   if (e.target.id === 'foto' && e.target.files[0]) { fotoOtomatis = null; tampilkanFoto(URL.createObjectURL(e.target.files[0])); }
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'bayar') { refJual = crypto.randomUUID(); hitung(); } });

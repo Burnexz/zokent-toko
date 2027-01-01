@@ -331,3 +331,15 @@ end $$;
 -- Batasi unggahan foto: gambar saja, maksimal 2 MB
 update storage.buckets set file_size_limit = 2097152, allowed_mime_types = array['image/jpeg','image/png','image/webp']
 where id = 'foto-produk';
+
+-- Rokok hanya dijual di kasir, tidak lewat toko online (PP 28/2024 Pasal 434)
+do $$ declare d text; begin
+  d := pg_get_functiondef('public.toko_katalog()'::regprocedure);
+  if position('rokok' in d) = 0 then
+    execute replace(d, 'p.aktif and p.tampil and p.harga_jual > 0', 'p.aktif and p.tampil and p.harga_jual > 0 and p.kategori <> ''rokok''');
+  end if;
+  d := pg_get_functiondef('public.toko_pesan(uuid,text,text,text,text,jsonb)'::regprocedure);
+  if position('rokok' in d) = 0 then
+    execute replace(d, 'id = r.pid and aktif and tampil and harga_jual > 0', 'id = r.pid and aktif and tampil and harga_jual > 0 and kategori <> ''rokok''');
+  end if;
+end $$;
