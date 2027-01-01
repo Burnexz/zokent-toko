@@ -107,7 +107,8 @@ const HALAMAN = {
         <label>Harga jual<input id="jual" type="number" inputmode="numeric" min="1" required></label></div>
         <label>Jumlah masuk (minus = koreksi, 0 = ubah data saja)<input id="qty" type="number" step="1" value="1" required></label>
         <label>Kategori<select id="kategori">${[['sembako','Sembako & Beras'],['minuman','Minuman'],['bumbu','Bumbu & Masak'],['mandi-cuci','Mandi & Cuci'],['snack','Snack'],['pulsa','Pulsa & PLN']].map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
-        <label>Foto produk<input id="foto" type="file" accept="image/*"></label>
+        <div id="lihatFoto" hidden style="text-align:center"><img alt="Gambar produk" style="max-height:140px;border-radius:10px"></div>
+        <label>Foto produk (kosongkan kalau gambar sudah muncul)<input id="foto" type="file" accept="image/*"></label>
         <label style="display:flex;gap:8px"><input id="tampil" type="checkbox" checked style="width:auto">Tampilkan di toko online</label>
         <button class="pri besar">Simpan</button>
       </form>
@@ -227,22 +228,42 @@ function tambah(k, d) {
 }
 function hitung() { $('kembali').textContent = rp(Math.max(Number($('bayar').value) - total(), 0)); }
 
+// Gambar produk dicari otomatis dari barcode (Open Food Facts); foto buatan sendiri tetap diutamakan
+let fotoOtomatis = null;
+function tampilkanFoto(url) {
+  const kotak = $('lihatFoto');
+  if (!kotak) return;
+  kotak.hidden = !url;
+  if (url) kotak.firstElementChild.src = url;
+}
+
+async function cariProduk(kode) {
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kode)}.json?fields=product_name,brands,image_front_url,image_url`, { signal: AbortSignal.timeout(8000) });
+  return r.ok ? (await r.json()).product : null;
+}
+
 async function isiBarang(kode) {
   $('fBarang').reset();
+  fotoOtomatis = null;
+  tampilkanFoto(null);
   refMasuk = crypto.randomUUID();
   $('barcode').value = kode;
   const b = data.barang[kode];
   if (b) {
     $('nama').value = b.nama; $('beli').value = b.beli; $('jual').value = b.jual; $('tampil').checked = b.tampil; $('kategori').value = b.kategori;
     $('info').textContent = `Sudah terdaftar, stok ${b.stok}`;
-    return;
-  }
-  $('info').textContent = 'Barang baru, isi nama dan harga';
-  try {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(kode)}.json?fields=product_name,brands`, { signal: AbortSignal.timeout(5000) });
-    const p = r.ok ? (await r.json()).product : null;
-    if (p?.product_name && $('barcode')?.value === kode && !$('nama').value) $('nama').value = [p.brands, p.product_name].filter(Boolean).join(' ');
-  } catch (e) { console.warn(e); }
+    tampilkanFoto(b.foto_url);
+    if (b.foto_url) return;
+  } else $('info').textContent = 'Barang baru, isi nama dan harga';
+  const status = $('info').textContent;
+  $('info').textContent = status + ' · mencari gambar…';
+  let p = null;
+  try { p = await cariProduk(kode); } catch (e) { console.warn(e); }
+  if ($('barcode')?.value !== kode) return; // sudah scan barang lain
+  if (p?.product_name && !$('nama').value) $('nama').value = [p.brands, p.product_name].filter(Boolean).join(' ');
+  const gambarProduk = p?.image_front_url || p?.image_url || null;
+  if (gambarProduk && !$('foto').files.length) { fotoOtomatis = gambarProduk; tampilkanFoto(gambarProduk); }
+  $('info').textContent = status + (gambarProduk ? ' · gambar ditemukan' : ' · gambar tidak ditemukan, foto sendiri di bawah');
 }
 
 function dipindai(kata) {
@@ -297,9 +318,10 @@ async function simpanBarang(form) {
     const stok = await ambil(db.rpc('toko_simpan', {
       p_request_id: refMasuk, p_barcode: $('barcode').value.trim(), p_nama: nama,
       p_beli: Number($('beli').value), p_jual: Number($('jual').value), p_qty: Number($('qty').value),
-      p_tampil: $('tampil').checked, p_kategori: $('kategori').value, p_foto: await unggahFoto($('foto').files[0]),
+      p_tampil: $('tampil').checked, p_kategori: $('kategori').value, p_foto: (await unggahFoto($('foto').files[0])) || fotoOtomatis,
     }));
     refMasuk = crypto.randomUUID();
+    fotoOtomatis = null;
     await segarkan();
     pesan(`${nama}: stok ${stok}`);
   } catch (e) { galat(e); }
@@ -410,6 +432,10 @@ document.addEventListener('submit', async (e) => {
       pesan('Tersimpan');
     }
   } catch (err) { galat(err); }
+});
+// Foto yang dipilih sendiri langsung dipratinjau
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'foto' && e.target.files[0]) { fotoOtomatis = null; tampilkanFoto(URL.createObjectURL(e.target.files[0])); }
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'bayar') { refJual = crypto.randomUUID(); hitung(); } });
 
