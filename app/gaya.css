@@ -86,3 +86,40 @@ select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px s
   nav [aria-current="page"]{background:color-mix(in srgb,var(--pri) 10%,var(--card))}
   .k-bayar{max-height:calc(100vh - 140px)}
 }
+
+/* grafik omzet */
+.g-pilih{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.g-pilih button{font-size:14px;padding:9px 4px}
+.g-pilih [aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.g-total .angka{font-size:26px}
+.g-skala{text-align:right;border-bottom:1px solid var(--line);margin-top:8px}
+.g-area{display:flex;gap:2px;height:150px;border-bottom:1px solid #cfcfcf}
+.g-kolom{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0;border:0;border-radius:0;background:none}
+.g-kolom:active{transform:none}
+.g-kolom i{display:block;width:100%;max-width:28px;min-height:3px;background:var(--pri);border-radius:4px 4px 0 0}
+.g-kolom:hover,.g-kolom.dipilih{background:#f3f3f3}
+.g-sumbu{display:flex;gap:2px;color:var(--mut);font-size:11px;margin-top:2px}
+.g-sumbu span{flex:1;min-width:0;display:flex;justify-content:center;white-space:nowrap}
+.g-rincian{margin:8px 0;font-size:14px;min-height:2.6em}
+.g-kartu summary{cursor:pointer;color:var(--mut);font-size:14px}
+.g-kartu table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.g-kartu td{padding:5px 2px;border-bottom:1px solid var(--line)}
+.g-kartu td:last-child{text-align:right}
+@media screen and (min-width:900px){#isi[data-tab="beranda"]>#grafik{grid-column:1/-1}}
+
+/* grafik omzet gaya hacker: terminal gelap, hijau neon (hanya kartu grafik) */
+.g-kartu{--card:#0a140c;--fg:#d6ffd0;--mut:#6fcf7a;--line:#15401f;--pri:#39ff14;--on:#021202;--bad:#ff6b6b;
+  background:#030804 repeating-linear-gradient(0deg,#39ff1408 0 1px,transparent 1px 4px);
+  color:var(--fg);border:1px solid #1f8f3a;box-shadow:0 0 18px #39ff1440;font-family:ui-monospace,'Courier New',monospace}
+.g-kartu button,.g-kartu summary{font-family:inherit}
+.g-kartu h2{color:var(--pri);text-shadow:0 0 8px #39ff1499}
+.g-kartu h2::before{content:'> '}
+.g-kartu h2::after{content:'_';animation:g-kursor 1s steps(1) infinite}
+@keyframes g-kursor{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.g-kartu h2::after{animation:none}}
+.g-kartu .g-pilih [aria-pressed="true"]{box-shadow:0 0 12px #39ff14aa}
+.g-total .angka{color:var(--pri);text-shadow:0 0 10px #39ff1480}
+.g-kartu .g-area{border-bottom-color:#1f8f3a;background:repeating-linear-gradient(to top,transparent 0 36.5px,var(--line) 36.5px 37.5px)}
+.g-kartu .g-kolom:hover,.g-kartu .g-kolom.dipilih{background:#39ff141f}
+.g-kartu .g-kolom i{box-shadow:0 0 8px #39ff14aa;border-radius:2px 2px 0 0}
+.g-kartu .g-kolom.dipilih i{background:#d6ffd0}

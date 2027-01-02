@@ -1,4 +1,5 @@
 import { db } from '../pos/js/supabase-client.js';
+import { buatGrafik } from './grafik.js';
 
 const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
@@ -6,6 +7,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 let data = { barang: {}, trx: [], pesanan: [], setelan: { wa: '', info_bayar: '' }, iklan: [] };
 let iklanUbah = null;
+const grafik = buatGrafik(db);
 let peran = null, tab = 'beranda', struk = '', kamera = null, sibuk = false;
 const KATEGORI = [
   ['sembako', 'Sembako & Beras'],
@@ -83,6 +85,7 @@ const HALAMAN = {
       : '<div>Pesanan online menunggu</div>' + `<div class="angka">${data.pesanan.length}</div>`}</div>
       <div class="menu">${[['kasir', '🧾', 'Kasir'], ['pesanan', '🛍️', `Pesanan (${data.pesanan.length})`], ['stok', '📦', 'Barang masuk'], ['riwayat', '🕘', 'Riwayat']]
         .map(([id, ikon, nama]) => `<button data-tab="${id}"><span>${ikon}</span>${nama}</button>`).join('')}</div>
+      ${pemilik() ? grafik.html() : ''}
       <div class="kartu daftar"><h2>Stok menipis</h2>${tipis.map((b) => `<div class="baris"><span class="isi">${esc(b.nama)}</span><b class="merah">${b.stok}</b></div>`).join('') || '<small>Aman.</small>'}</div>
       <div class="kartu"><h2>Toko online</h2><small>Kirim alamat ini ke pelanggan:</small><p style="overflow-wrap:anywhere">${esc(new URL('belanja.html', location.href).href)}</p><button data-aksi="salin">Salin alamat</button></div>`;
   },
@@ -230,6 +233,7 @@ function gambar() {
   $('menu').innerHTML = [['beranda', '🏠', 'Beranda'], ['kasir', '🧾', 'Kasir'], ['pesanan', '🛍️', 'Pesanan'], ['stok', '📦', 'Stok'], ['atur', '⚙️', 'Atur']]
     .map(([id, ikon, label]) => `<button data-tab="${id}" ${tab === id ? 'aria-current="page"' : ''}><span>${ikon}</span>${label}</button>`).join('');
   $('isi').innerHTML = HALAMAN[tab]();
+  grafik.pasang($('grafik'));
   // Di komputer, kursor selalu kembali ke kolom scan supaya scanner USB bisa dipakai berturut-turut
   if (matchMedia('(pointer: fine)').matches) $('kode')?.focus({ preventScroll: true });
 }

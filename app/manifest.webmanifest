@@ -1,2 +1,2 @@
-{"name":"Kasir SRC Zokent","short_name":"Zokent","start_url":"./","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#d0111b",
-"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"ZOKENT KASIR","short_name":"ZOKENT KASIR","start_url":"./","scope":"./","display":"standalone","background_color":"#030804","theme_color":"#d0111b",
+"icons":[{"src":"ikon-kasir-192.png","sizes":"192x192","type":"image/png"},{"src":"ikon-kasir-512.png","sizes":"512x512","type":"image/png"},{"src":"ikon-kasir-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
