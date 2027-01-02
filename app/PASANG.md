@@ -1,5 +1,5 @@
 # Pasang (sekali saja)
-1b. Jalankan juga `iklan.sql` (slide iklan promo di toko online) dan `omzet.sql` (grafik omzet), lalu `pin.sql` (PIN reset omzet dan hapus produk).
+1b. Jalankan juga `iklan.sql` (slide iklan promo di toko online) dan `omzet.sql` (grafik omzet), lalu `pin.sql` (PIN reset omzet dan hapus produk), lalu `riwayat.sql` (hapus penjualan), lalu `favorit.sql` (best seller dan produk favorit).
 1. Supabase > SQL Editor: jalankan seluruh `supabase.sql` di folder ini (aman diulang; sudah mencakup pos/supabase.sql).
 2. Authentication > Users: buat akun pemilik dan kasir. Matikan "Allow new users to sign up".
 3. Daftarkan peran (ganti email):

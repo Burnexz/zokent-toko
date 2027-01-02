@@ -51,11 +51,15 @@ select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px s
 /* kasir: daftar barang yang bisa diketuk */
 #isi>*{min-width:0}
 .k-cari,.k-bayar{display:grid;gap:10px;align-content:start}
-.k-barang{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start}
-.k-barang button{display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 10px #0000000f}
-.k-barang img,.k-barang .tanpa-foto{width:100%;height:80px;object-fit:contain;display:grid;place-items:center;font-size:34px}
-.k-barang b{color:var(--pri)}
-.k-barang button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.k-barang{display:grid;gap:10px;align-content:start;min-width:0}
+.k-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.k-tab{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.k-tab button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 10px;font-size:14px;color:var(--mut);white-space:nowrap}
+.k-tab [aria-pressed="true"]{color:var(--pri);border-bottom-color:var(--pri)}
+.k-grid button{display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 10px #0000000f}
+.k-grid img,.k-grid .tanpa-foto{width:100%;height:80px;object-fit:contain;display:grid;place-items:center;font-size:34px}
+.k-grid b{color:var(--pri)}
+.k-grid button:disabled{filter:grayscale(1);opacity:.5;cursor:default}
 
 /* layar lebar: komputer, laptop, tablet mendatar */
 @media screen and (min-width:900px){
@@ -130,3 +134,14 @@ select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px s
 @keyframes awas-kedip{50%{border-color:#d0111b1f;box-shadow:none}0%,100%{box-shadow:0 0 12px #d0111b80}}
 @media (prefers-reduced-motion:reduce){.kartu.awas{animation:none}}
 .kartu.awas-hapus{border:2px solid var(--pri);margin:6px 0}
+
+/* best seller & favorit di kasir */
+.pilihan-isi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.pilihan-isi button{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:3px;text-align:center;padding:8px 4px;font-size:13px;overflow-wrap:anywhere}
+.pilihan-isi b{color:var(--pri)}
+.pilihan-isi button:disabled{opacity:.5;filter:grayscale(1)}
+
+/* riwayat: tekan tahan tanpa menyorot teks */
+.trx{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+label.centang{display:flex;gap:8px;align-items:flex-start}
+label.centang input{width:22px;height:22px;flex:none}

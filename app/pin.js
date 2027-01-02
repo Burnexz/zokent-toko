@@ -28,7 +28,7 @@ export async function statusPin(db) {
   }
 }
 
-const kolomPin = (nama, label) => `<label>${label}<input name="${nama}" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required></label>`;
+export const kolomPin = (nama, label) => `<label>${label}<input name="${nama}" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" autocomplete="off" required></label>`;
 
 export const kartuPin = (ada) => `<form id="fPin" class="kartu"><h2>PIN keamanan</h2>
   <small>PIN reset omzet: ${ada.reset ? 'sudah dibuat' : 'belum dibuat'} · PIN hapus produk: ${ada.hapus ? 'sudah dibuat' : 'belum dibuat'}</small>
@@ -38,7 +38,7 @@ export const kartuPin = (ada) => `<form id="fPin" class="kartu"><h2>PIN keamanan
   <button class="pri">Simpan PIN</button></form>`;
 
 export const kartuReset = (terakhir) => `<form id="fReset" class="kartu"><h2>Reset omzet</h2>
-  <small>Omzet, laba, dan grafik mulai dihitung dari nol. Riwayat penjualan dan stok tidak dihapus.</small>
+  <small>Omzet, laba, grafik, dan riwayat penjualan mulai dari nol. Stok tidak berubah.</small>
   ${terakhir ? `<small>Terakhir direset: ${terakhir.toLocaleString('id-ID')}</small>` : ''}
   ${kolomPin('pin', 'PIN reset omzet')}<button class="pri">Reset omzet</button></form>`;
 
@@ -47,7 +47,7 @@ export const formHapus = (id, nama) => `<form id="fHapus" data-id="${id}" class=
   <div class="dua"><button type="button" data-aksi="tutupHapus">Batal</button><button class="pri">Hapus</button></div></form>`;
 
 // Memanggil fungsi server; true bila berhasil
-async function jalankan(db, form, pesan, nama, isi, sukses) {
+export async function jalankan(db, form, pesan, nama, isi, sukses) {
   const tombol = form.querySelector('button.pri');
   tombol.disabled = true;
   try {
