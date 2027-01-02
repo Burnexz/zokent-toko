@@ -1,11 +1,13 @@
 import { db } from '../pos/js/supabase-client.js';
 import { buatGrafik } from './grafik.js';
+import { waktuReset, statusPin, kartuPin, kartuReset, formHapus, kirimPin, kirimReset, kirimHapus } from './pin.js';
 
 const $ = (id) => document.getElementById(id);
 const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let data = { barang: {}, trx: [], pesanan: [], setelan: { wa: '', info_bayar: '' }, iklan: [] };
+let data = { barang: {}, trx: [], pesanan: [], setelan: { wa: '', info_bayar: '' }, iklan: [], reset: 0, pin: {} };
+let hapusKode = null; // barcode produk yang sedang dikonfirmasi hapus
 let iklanUbah = null;
 const grafik = buatGrafik(db);
 let peran = null, tab = 'beranda', struk = '', kamera = null, sibuk = false;
@@ -52,16 +54,18 @@ async function ambil(janji) {
 }
 
 async function muat() {
-  const [produk, pesanan, setelan, trx, iklan] = await Promise.all([
+  const [produk, pesanan, setelan, trx, iklan, reset, pin] = await Promise.all([
     ambil(db.from('pos_produk').select('id,barcode,nama,harga_beli,harga_jual,stok,foto_url,tampil,kategori').eq('aktif', true).limit(1000)),
     ambil(db.from('toko_pesanan').select('*,toko_item(nama,harga,qty)').eq('status', 'baru').order('id')),
     ambil(db.from('toko_setelan').select('wa,info_bayar').eq('id', 1).single()),
     pemilik() ? ambil(db.from('pos_transaksi').select('id,total,dibuat_pada,pos_item(harga,harga_beli,qty)').order('id', { ascending: false }).limit(500)) : [],
     pemilik() ? ambil(db.from('toko_iklan').select('*').order('id', { ascending: false })) : [],
+    pemilik() ? waktuReset(db) : 0,
+    pemilik() ? statusPin(db) : {},
   ]);
   data = {
     barang: Object.fromEntries(produk.map((p) => [p.barcode, { ...p, jual: p.harga_jual, beli: p.harga_beli }])),
-    pesanan, setelan, trx, iklan,
+    pesanan, setelan, trx, iklan, reset, pin,
   };
 }
 async function segarkan() {
@@ -77,7 +81,7 @@ const khusus = '<div class="kartu">Menu ini hanya untuk Pemilik.</div>';
 
 const HALAMAN = {
   beranda() {
-    const hari = data.trx.filter((t) => new Date(t.dibuat_pada).toDateString() === new Date().toDateString());
+    const hari = data.trx.filter((t) => new Date(t.dibuat_pada).toDateString() === new Date().toDateString() && new Date(t.dibuat_pada) > data.reset);
     const laba = hari.reduce((s, t) => s + t.pos_item.reduce((x, i) => x + (i.harga - i.harga_beli) * i.qty, 0), 0);
     const tipis = Object.values(data.barang).filter((b) => b.stok <= 5);
     return `<div class="hero">${pemilik()
@@ -86,7 +90,7 @@ const HALAMAN = {
       <div class="menu">${[['kasir', '🧾', 'Kasir'], ['pesanan', '🛍️', `Pesanan (${data.pesanan.length})`], ['stok', '📦', 'Barang masuk'], ['riwayat', '🕘', 'Riwayat']]
         .map(([id, ikon, nama]) => `<button data-tab="${id}"><span>${ikon}</span>${nama}</button>`).join('')}</div>
       ${pemilik() ? grafik.html() : ''}
-      <div class="kartu daftar"><h2>Stok menipis</h2>${tipis.map((b) => `<div class="baris"><span class="isi">${esc(b.nama)}</span><b class="merah">${b.stok}</b></div>`).join('') || '<small>Aman.</small>'}</div>
+      <div class="kartu daftar${tipis.length ? ' awas' : ' aman'}"><h2>Stok menipis</h2>${tipis.map((b) => `<div class="baris"><span class="isi">${esc(b.nama)}</span><b class="merah">${b.stok}</b></div>`).join('') || '<small>Aman.</small>'}</div>
       <div class="kartu"><h2>Toko online</h2><small>Kirim alamat ini ke pelanggan:</small><p style="overflow-wrap:anywhere">${esc(new URL('belanja.html', location.href).href)}</p><button data-aksi="salin">Salin alamat</button></div>`;
   },
   // Di HP: satu kolom (scan, keranjang, daftar barang). Di layar lebar: barang di kiri, keranjang di kanan.
@@ -135,7 +139,7 @@ const HALAMAN = {
         <button class="pri besar">Simpan</button>
       </form>
       <div class="kartu daftar"><h2>Daftar stok</h2>${Object.entries(data.barang).sort((a, b) => a[1].stok - b[1].stok).map(([k, b]) =>
-        `<div class="baris"><span class="isi">${esc(b.nama)}<br><small>${rp(b.jual)}</small></span><b class="${b.stok <= 5 ? 'merah' : ''}">${b.stok}</b><button data-ubah="${esc(k)}">Ubah</button></div>`).join('') || '<small>Belum ada barang.</small>'}</div>`;
+        `<div class="baris"><span class="isi">${esc(b.nama)}<br><small>${rp(b.jual)}</small></span><b class="${b.stok <= 5 ? 'merah' : ''}">${b.stok}</b><button data-ubah="${esc(k)}">Ubah</button><button data-hapus="${esc(k)}" aria-label="Hapus ${esc(b.nama)}">🗑️</button></div>${hapusKode === k ? formHapus(b.id, esc(b.nama)) : ''}`).join('') || '<small>Belum ada barang.</small>'}</div>`;
   },
   riwayat() {
     if (!pemilik()) return khusus;
@@ -147,7 +151,7 @@ const HALAMAN = {
     return `<form id="fSetelan" class="kartu"><h2>Toko online</h2>
       <label>Nomor WhatsApp toko<input id="wa" inputmode="tel" placeholder="62812xxxxxxx" value="${esc(data.setelan.wa)}" required></label>
       <label>Info pembayaran<input id="infoBayar" maxlength="200" placeholder="Contoh: BRI 1234 a.n. ..., atau DANA 08..." value="${esc(data.setelan.info_bayar)}" required></label>
-      <button class="pri">Simpan</button></form>${formIklan()}`;
+      <button class="pri">Simpan</button></form>${formIklan()}${kartuPin(data.pin)}${kartuReset(data.reset)}`;
   },
 };
 
@@ -365,6 +369,8 @@ async function unggahFoto(berkas, maks = 600) {
 
 async function simpanBarang(form) {
   const nama = $('nama').value.trim(), tombol = form.querySelector('.pri');
+  // barang yang sudah dihapus dianggap barang baru
+  if (!data.barang[$('barcode').value.trim()] && Number($('qty').value) <= 0) return pesan('Barang baru: jumlah masuk harus lebih dari 0', true);
   tombol.disabled = true;
   try {
     const stok = await ambil(db.rpc('toko_simpan', {
@@ -421,6 +427,7 @@ async function bukaKamera() {
 }
 
 const AKSI = {
+  tutupHapus: () => { hapusKode = null; gambar(); },
   kamera: bukaKamera,
   batalIklan() { iklanUbah = null; gambar(); },
   mata() {
@@ -455,9 +462,10 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const d = b.dataset;
   if (b.id === 'btnPeran') { try { await db.auth.signOut(); location.reload(); } catch (err) { galat(err); } return; }
-  if (d.tab) { tab = d.tab; gambar(); if (tab === 'pesanan' || tab === 'beranda') segarkan(); return; }
+  if (d.tab) { hapusKode = null; tab = d.tab; gambar(); if (tab === 'pesanan' || tab === 'beranda') segarkan(); return; }
   if (d.tambah) return tambah(d.tambah, 1);
   if (d.kurang) return tambah(d.kurang, -1);
+  if (d.hapus) { hapusKode = d.hapus; gambar(); return $('fHapus')?.elements.pin.focus(); }
   if (d.ubah) { isiBarang(d.ubah); $('qty').value = 0; return scrollTo(0, 0); }
   if (d.bukti) return lihatBukti(d.bukti);
   if (d.lunas) return proses(Number(d.lunas), true);
@@ -477,6 +485,11 @@ document.addEventListener('submit', async (e) => {
     }
     if (e.target.id === 'fBarang') await simpanBarang(e.target);
     if (e.target.id === 'fIklan') await simpanIklan(e.target);
+    if (e.target.id === 'fReset' && await kirimReset(db, e.target, pesan)) { grafik.lupa(); await segarkan(); }
+    if (e.target.id === 'fPin' && await kirimPin(db, e.target, pesan)) await segarkan();
+    if (e.target.id === 'fHapus' && await kirimHapus(db, e.target, pesan)) {
+      keranjang.delete(hapusKode); hapusKode = null; await segarkan();
+    }
     if (e.target.id === 'fSetelan') {
       const wa = $('wa').value.replace(/\D/g, '').replace(/^0/, '62');
       await ambil(db.from('toko_setelan').update({ wa, info_bayar: $('infoBayar').value.trim() }).eq('id', 1));

@@ -22,7 +22,7 @@ export function buatGrafik(db) {
     const puncak = Math.max(...baris.map((b) => Number(b.omzet)), 0);
     const ket = PERIODE.find((p) => p[0] === periode)[2];
     const ringkasan = `<div class="g-total"><small>${ket}</small><div class="angka">${rp(jumlah('omzet'))}</div>
-      <small>${jumlah('jumlah')} transaksi · laba kotor ${rp(jumlah('laba'))}</small></div>`;
+      <small>${jumlah('jumlah')} transaksi</small><br><small>Laba kotor: ${rp(jumlah('laba'))}</small></div>`;
     if (!puncak) return ringkasan + '<p class="mut">Belum ada penjualan pada periode ini.</p>';
     return `${ringkasan}
       <div class="g-skala"><small>Tertinggi ${ringkas(puncak)}</small></div>
@@ -54,6 +54,7 @@ export function buatGrafik(db) {
   }
 
   return {
+    lupa: () => PERIODE.forEach(([v]) => delete simpan[v]), // setelah reset omzet
     html: () => `<div class="kartu g-kartu" id="grafik"><h2>Grafik omzet</h2>
       <div class="g-pilih">${PERIODE.map(([v, n]) => `<button type="button" data-periode="${v}">${n}</button>`).join('')}</div>
       <div class="g-badan"></div></div>`,

@@ -2,6 +2,19 @@
 create index if not exists pos_transaksi_dibuat_idx on public.pos_transaksi (dibuat_pada);
 create index if not exists pos_item_transaksi_idx on public.pos_item (transaksi_id);
 
+-- Catatan reset omzet. Penjualan TIDAK dihapus: omzet hanya dihitung setelah reset terakhir.
+-- Baris hanya ditambahkan oleh pos_reset_omzet() di pin.sql.
+create table if not exists public.pos_reset (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  dibuat_pada timestamptz not null default now()
+);
+alter table public.pos_reset enable row level security;
+revoke all on public.pos_reset from anon, authenticated;
+grant select on public.pos_reset to authenticated;
+drop policy if exists pos_reset_baca on public.pos_reset;
+create policy pos_reset_baca on public.pos_reset for select to authenticated using (public.pos_peran() = 'admin');
+
 create or replace function public.pos_omzet(p_periode text)
 returns table (awal date, omzet bigint, laba bigint, jumlah bigint)
 language plpgsql stable security invoker set search_path = public
@@ -39,6 +52,7 @@ begin
            coalesce((select sum((i.harga - i.harga_beli) * i.qty) from pos_item i where i.transaksi_id = x.id), 0) as untung
     from pos_transaksi x
     where x.dibuat_pada >= (v_mulai::timestamp at time zone v_zona)
+      and x.dibuat_pada > coalesce((select max(r.dibuat_pada) from pos_reset r), '-infinity')
       and x.dibuat_pada < ((v_akhir + v_langkah)::timestamp at time zone v_zona)
   )
   select g.d::date,

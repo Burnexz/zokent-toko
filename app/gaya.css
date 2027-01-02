@@ -123,3 +123,10 @@ select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px s
 .g-kartu .g-kolom:hover,.g-kartu .g-kolom.dipilih{background:#39ff141f}
 .g-kartu .g-kolom i{box-shadow:0 0 8px #39ff14aa;border-radius:2px 2px 0 0}
 .g-kartu .g-kolom.dipilih i{background:#d6ffd0}
+
+/* stok menipis: garis merah berkedip; stok aman: garis hijau diam */
+.kartu.aman{border:3px solid var(--ok)}
+.kartu.awas{border:3px solid var(--pri);animation:awas-kedip 1s ease-in-out infinite}
+@keyframes awas-kedip{50%{border-color:#d0111b1f;box-shadow:none}0%,100%{box-shadow:0 0 12px #d0111b80}}
+@media (prefers-reduced-motion:reduce){.kartu.awas{animation:none}}
+.kartu.awas-hapus{border:2px solid var(--pri);margin:6px 0}
