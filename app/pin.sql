@@ -92,7 +92,7 @@ begin
   end if;
   if v_p.stok <> 0 then
     insert into pos_stok_log(produk_id, perubahan, alasan, referensi, user_id)
-    values (p_id, -v_p.stok, 'koreksi', 'hapus produk', auth.uid());
+    values (p_id, -v_p.stok, 'koreksi', 'hapus-' || p_id || '-' || gen_random_uuid(), auth.uid());
   end if;
   update pos_produk set aktif = false, stok = 0 where id = p_id;
   update toko_iklan set produk_id = null where produk_id = p_id;
